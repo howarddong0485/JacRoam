@@ -9,7 +9,7 @@ import from decimal { Decimal }
 import from uuid { uuid4, UUID }
 import from datetime { datetime, timedelta, timezone }
 import from replan.engine { snapshot, validate }
-import from replan.connections { time_label, transfer_records, current_transfer }
+import from replan.connections { time_label, saved_end_label, transfer_records, current_transfer }
 import from backup.validation { evidence_problem }
 import from backup.validation_models { Evidence }
 import from planning.context { CONTEXT_VERSION, read_facts }
@@ -123,7 +123,7 @@ def begin(conn: any, trip_id: str, request_id: str, message: str, mode: str, sea
     context["traveler_facts"] = facts; context["current_time_utc"] = now();
     context["planning_preferences"] = facts["trip_preferences"];
     context["saved_timeline"] = [{"item_id": item["id"], "title": item["title"],
-        "start": time_label(item, facts), "end": time_label(item, facts, True), "locked": item["locked"]}
+        "start": time_label(item, facts), "end": saved_end_label(item, facts), "locked": item["locked"]}
         for item in context["items"] if item["date"] and item["time"]];
     context["saved_transfers"] = [record for record in transfer_records(context["items"], facts)
         if current_transfer(record, datetime.now(timezone.utc))];

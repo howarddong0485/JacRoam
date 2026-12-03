@@ -12,7 +12,7 @@ import tools.map_providers as maps;
 import server.main as service;
 import from assistant.workflow { check_plan }
 import from planning.fixtures { sample_state }
-import from replan.connections { validate_connections }
+import from replan.connections { validate_connections, saved_end_label }
 
 test "saved-item summaries use checked arithmetic even when the model contradicts itself" {
     with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH":os.path.join(directory, "trip.sqlite3")}) {
@@ -148,5 +148,28 @@ test "venue-change drafts retain the proposal and recheck dated evidence before 
         routes = service.planning_state(TEST_WORKSPACE, trip_id)["facts"]["transfers"];
         assert len([route for route in routes if venue in (route["from_venue"], route["to_venue"])]) == 2;
         assert next(i for i in service.list_items(TEST_WORKSPACE, trip_id) if i.id == item["id"]).location == venue;
+    }
+}
+
+test "saved timeline ends use the traveler-confirmed end instead of start plus duration" {
+    item = {"id":"tour", "title":"Tour", "date":"2027-01-01", "time":"09:00", "duration_minutes":60};
+    zone = "America/New_York";
+    assert saved_end_label(item, {"zone":zone, "items":{}}).startswith("2027-01-01 10:00");
+    confirmed = {"zone":zone, "items":{"tour":{"zone":zone, "end":{"local":"2027-01-01T10:45", "zone":zone}}}};
+    assert saved_end_label(item, confirmed).startswith("2027-01-01 10:45") and zone in saved_end_label(item, confirmed);
+    assert saved_end_label(item, {"items":{"tour":{"end":{"local":"2027-01-01T10:45", "zone":""}}}}) == "2027-01-01 10:45 (time zone not set)";
+    with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH":os.path.join(directory, "trip.sqlite3")}) {
+        trip_id = service.create_planning_demo(TEST_WORKSPACE)["trip_id"];
+        state = service.planning_state(TEST_WORKSPACE, trip_id); facts = deepcopy(state["facts"]);
+        transfer = next(i for i in service.replan_state(TEST_WORKSPACE, trip_id)["items"] if i["title"] == "Arrival transfer");
+        facts["items"][transfer["id"]]["end"]["local"] = transfer["date"] + "T10:45";
+        service.save_planning_context(TEST_WORKSPACE, trip_id, facts, state["trip_version"]);
+        reply = {"answer":"No change needed.", "plans":[]};
+        with patch.object(provider, "generate", return_value=reply) as model, patch.object(provider, "repair", return_value=reply) {
+            service.assistant_chat(TEST_WORKSPACE, trip_id, "What does my morning look like?", "ask", False, str(uuid4()));
+        }
+        timeline = model.call_args.args[0]["saved_timeline"];
+        row = next(r for r in timeline if r["item_id"] == transfer["id"]);
+        assert "10:45" in row["end"] and "09:00" in row["start"], row;
     }
 }
