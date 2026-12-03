@@ -84,16 +84,47 @@ def validate_connections(state: dict[str, any], nodes: dict[str, any], facts: di
                 if not matching { raise ValueError("Refresh travel time between " + pair + " after changing their locations."); }
                 raise ValueError("Travel-time evidence between " + pair + " is missing or expired. Refresh it before saving.");
             }
-            requirements.append({"id": left + ":" + right, "from_id": left, "to_id": right,
-                "from_title": first["title"], "to_title": second["title"], "from_venue": first["location"], "to_venue": second["location"],
-                "departure": time_label(first, facts, True), "arrival_by": time_label(second, facts)});
+            requirements.append(requirement(first, second, facts));
         }
-        durations = [r["minutes"] for r in fresh + verified];
-        if not durations { continue; }
-        gap = (moment(second, facts) - moment(first, facts, True)).total_seconds() / 60;
-        if gap < max(durations) {
-            raise ValueError(first["title"] + " ends " + time_label(first, facts, True) + ". " + second["title"] +
-                " starts " + time_label(second, facts) + ". The saved connection needs at least " + str(max(durations)) + " minutes.");
-        }
+        check_gap(first, second, facts, [r["minutes"] for r in fresh + verified]);
+    }
+    if requirements is not None {
+        # Draft review can collect evidence, so a moved venue also needs it next to stops that never had a saved route.
+        require_unrouted(state, nodes, facts, checked_at, set(pairs), requirements, supplied or []);
+    }
+}
+
+def requirement(first: dict[str, any], second: dict[str, any], facts: dict[str, any]) -> dict[str, any] {
+    return {"id": first["id"] + ":" + second["id"], "from_id": first["id"], "to_id": second["id"],
+        "from_title": first["title"], "to_title": second["title"], "from_venue": first["location"], "to_venue": second["location"],
+        "departure": time_label(first, facts, True), "arrival_by": time_label(second, facts)};
+}
+
+def check_gap(first: dict[str, any], second: dict[str, any], facts: dict[str, any], durations: list[int]) -> None {
+    if not durations { return; }
+    gap = (moment(second, facts) - moment(first, facts, True)).total_seconds() / 60;
+    if gap < max(durations) {
+        raise ValueError(first["title"] + " ends " + time_label(first, facts, True) + ". " + second["title"] +
+            " starts " + time_label(second, facts) + ". The saved connection needs at least " + str(max(durations)) + " minutes.");
+    }
+}
+
+def require_unrouted(state: dict[str, any], nodes: dict[str, any], facts: dict[str, any], checked_at: datetime,
+    routed: set[tuple[str, str]], requirements: list[dict[str, any]], supplied: list[dict[str, any]]) -> None {
+    original = {item["id"]: item for item in state["items"]};
+    moved = {key for (key, item) in nodes.items() if key in original and (item.get("location") or "").strip()
+        and item["location"] != original[key]["location"]};
+    if not moved { return; }
+    # Consecutive same-day stops with venues, in the order the traveler would move between them.
+    stops = sorted([item for item in nodes.values() if item.get("category") in ("transport", "stay", "food", "activity")
+        and item.get("date") and item.get("time") and (item.get("location") or "").strip()],
+        key=lambda (item: dict[str, any]) -> str { return item["date"] + "T" + item["time"]; });
+    for (first, second) in zip(stops, stops[1:]) {
+        if (first["id"], second["id"]) in routed or not ({first["id"], second["id"]} & moved) { continue; }
+        if first["date"] != second["date"] or first["location"].strip().lower() == second["location"].strip().lower() { continue; }
+        verified = [r for r in supplied if r["from_id"] == first["id"] and r["to_id"] == second["id"] and
+            r["from_venue"] == first["location"] and r["to_venue"] == second["location"] and current_transfer(r, checked_at)];
+        if not verified { requirements.append(requirement(first, second, facts)); continue; }
+        check_gap(first, second, facts, [r["minutes"] for r in verified]);
     }
 }
