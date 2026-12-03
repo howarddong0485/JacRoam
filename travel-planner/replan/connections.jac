@@ -30,6 +30,20 @@ def time_label(item: dict[str, any], facts: dict[str, any], ending: bool = False
     except (ValueError, KeyError) { return "local time needs confirmation in " + zone; }
 }
 
+def saved_end_label(item: dict[str, any], facts: dict[str, any]) -> str {
+    # The saved timeline describes the trip as it is now, so a traveler-confirmed end wins over start + duration.
+    # Proposed items keep using time_label: a moved item's saved end no longer applies to it.
+    end = facts.get("items", {}).get(item.get("id"), {}).get("end") or {};
+    if item.get("journey") or not item.get("date") or not item.get("time") or not end.get("local") {
+        return time_label(item, facts, True);
+    }
+    zone = end.get("zone") or item_zone(item, facts, True);
+    try {
+        if not zone { return datetime.fromisoformat(end["local"]).isoformat(sep=" ", timespec="minutes") + " (time zone not set)"; }
+        return instant(Moment(end["local"], zone, end.get("fold"))).astimezone(ZoneInfo(zone)).isoformat(sep=" ", timespec="minutes") + " " + zone;
+    } except (ValueError, KeyError) { return "local time needs confirmation in " + (zone or "the saved time zone"); }
+}
+
 def transfer_records(items: list[dict[str, any]], facts: dict[str, any]) -> list[dict[str, any]] {
     originals = {i["id"]: i for i in items};
     records = [];
