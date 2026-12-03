@@ -68,7 +68,7 @@ const previewRoute = '**/function/generate_backup_plans';
     await selectTrip(first);
     await generate();
     assert.match(await options.first().innerText(), /Projected trip total/);
-    assert.match(await panel.innerText(), /prices are simulated/i);
+    assert.match(await panel.innerText(), /quotes are simulated/i);
     passed('rain alternatives show whole-trip costs and inventory disclosure');
 
     await page.setViewportSize({width: 390, height: 844});
