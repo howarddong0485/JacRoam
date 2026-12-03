@@ -173,3 +173,28 @@ test "saved timeline ends use the traveler-confirmed end instead of start plus d
         assert "10:45" in row["end"] and "09:00" in row["start"], row;
     }
 }
+
+test "draft venue changes require evidence next to stops that never had a saved route" {
+    now = datetime.now(timezone.utc); (state, facts) = sample_state(now);
+    facts["transfers"] = [t for t in facts["transfers"] if t["from_id"] != "arrival"];
+    original = next(i for i in state["items"] if i["id"] == "activity");
+    venue = "Boston Public Library";
+    plan = {"title":"Indoor visit", "summary":"", "changes":[{**original, "item_id":"activity", "location":venue}]};
+    draft = check_plan(state, facts, plan, allow_connection_recovery=True);
+    assert {pair["id"] for pair in draft["connection_requirements"]} == {"arrival:activity", "activity:dinner"};
+    assert not draft["can_apply"];
+    unrouted = next(pair for pair in draft["connection_requirements"] if pair["id"] == "arrival:activity");
+    assert (unrouted["from_venue"], unrouted["to_venue"]) == ("fixture:arrival", venue);
+    proof = {"source":"Traveler-reported: transit app", "checked_at":now.isoformat(), "expires_at":(now + timedelta(hours=2)).isoformat()};
+    transfers = [{"from_id":"arrival", "to_id":"activity", "from_venue":"fixture:arrival", "to_venue":venue, "minutes":30, "evidence":proof},
+        {"from_id":"activity", "to_id":"dinner", "from_venue":venue, "to_venue":"fixture:dinner", "minutes":30, "evidence":proof}];
+    checked = check_plan(state, facts, plan, allow_connection_recovery=True, draft_transfers=transfers);
+    assert checked["connection_requirements"] == [] and checked["can_apply"];
+    transfers[0]["minutes"] = 200; check = unittest.TestCase();
+    with check.assertRaisesRegex(ValueError, "200 minutes") { check_plan(state, facts, plan, allow_connection_recovery=True, draft_transfers=transfers); }
+    retimed = {"title":"Later visit", "summary":"", "changes":[{**original, "item_id":"activity", "time":"11:30"}]};
+    assert check_plan(state, facts, retimed, allow_connection_recovery=True)["can_apply"];
+    nodes = {i["id"]:deepcopy(i) for i in state["items"]}; nodes["activity"]["location"] = venue;
+    facts["transfers"] = [];
+    validate_connections(state, nodes, facts, now);
+}
