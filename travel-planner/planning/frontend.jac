@@ -3,6 +3,7 @@ import from workspace { workspaceKey }
 import from server.main { ItemView, planning_state, save_planning_context, generate_backup_plans, review_backup_plan }
 import from itinerary.policy_review { PolicyReview }
 import from itinerary.policy_editor { PolicyEditor }
+import from planning.risk_details { riskFacts }
 
 def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = None, onApplied: any = None) -> JsxElement {
     browser: any = window;
@@ -314,10 +315,11 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
                 onChange={lambda (e: ChangeEvent) { selectedRisks = selectedRisks + [risk["id"]] if e.target.checked else [key for key in selectedRisks if key != risk["id"]]; clear(); }}/>
                 {risk["summary"] + (" · Not confirmed" if risk["status"] != "flagged" else "")}</label> for risk in state["risks"]]}
                 {[<details className="risk-evidence" key={risk["id"]}><summary>{"Evidence and next step: " + risk["summary"]}</summary>
+                    <dl className="risk-facts">{[<div key={row[0]}><dt>{row[0]}</dt><dd>{row[1]}</dd></div> for row in riskFacts(risk, {i["id"]: i["title"] for i in state["items"]})]}</dl>
                     <p>{risk.get("mitigation", "Confirm the reported condition before changing your trip.")}</p>
                     <p>{"Unresolved: do not treat this risk as checked." if risk["status"] == "unresolved" else "Recorded risk; review the evidence validity below."}</p>
                     {[<div key={source["id"]}><blockquote>{source["excerpt"]}</blockquote><p>{source["source_ref"]}</p>
-                        <small>{"Checked " + source["retrieved_at"] + " · Expires " + (source["expires_at"] or "Unknown")}</small>
+                        <small>{"Checked " + source["retrieved_at"] + " · Expires " + (source["expires_at"] or "Unknown") + (" · Current" if source.get("current") else " · Needs refreshing")}</small>
                     </div> for source in risk.get("sources", [])]}
                     {(<p>No supporting source is recorded.</p>) if not risk.get("sources", []) else None}
                 </details> for risk in state["risks"]]}
