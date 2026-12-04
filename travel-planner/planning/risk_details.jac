@@ -19,7 +19,12 @@ def:pub riskFacts(risk: dict[str, any], titles: dict[str, str]) -> list[list[str
 
 def:pub evidenceState(risk: dict[str, any]) -> str {
     if risk.get("source") == "traveler_report" {
-        return "Reported by you, still current" if risk.get("status") == "flagged" else "Your report has expired; report it again";
+        if risk.get("status") == "flagged" { return "Reported by you, still current"; }
+        proof = risk.get("evidence") or {};
+        if not (proof.get("source") and proof.get("checked_at") and proof.get("expires_at")) {
+            return "Missing: your report has no source or check time recorded";
+        }
+        return "Your report has expired; report it again";
     }
     sources = risk.get("sources") or [];
     stale = len([source for source in sources if not source.get("current")]);

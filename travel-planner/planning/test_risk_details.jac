@@ -28,7 +28,10 @@ test "missing values stay visible instead of being guessed" {
 
 test "traveler reports describe their own freshness" {
     assert evidenceState({"source": "traveler_report", "status": "flagged"}) == "Reported by you, still current";
-    assert evidenceState({"source": "traveler_report", "status": "unresolved"}) == "Your report has expired; report it again";
+    expired = {"source": "user://trip/t/reported-change", "checked_at": "2026-12-01T09:00:00+00:00", "expires_at": "2026-12-01T09:15:00+00:00"};
+    assert evidenceState({"source": "traveler_report", "status": "unresolved", "evidence": expired}) == "Your report has expired; report it again";
+    assert evidenceState({"source": "traveler_report", "status": "unresolved"}) == "Missing: your report has no source or check time recorded";
+    assert evidenceState({"source": "traveler_report", "status": "unresolved", "evidence": {"source": "user://x"}}) == "Missing: your report has no source or check time recorded";
 }
 
 test "every risk in the demo trips produces complete panel facts with real item titles" {
