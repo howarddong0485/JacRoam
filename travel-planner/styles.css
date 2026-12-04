@@ -694,3 +694,7 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .policy-editor label { display: grid; gap: .3rem; margin: .65rem 0; }
 .policy-editor textarea { min-height: 8rem; width: 100%; box-sizing: border-box; }
 .risk-evidence { margin: .4rem 0 .8rem 1.5rem; font-size: .85rem; overflow-wrap: anywhere; }
+.risk-facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .9rem; margin: .5rem 0; }
+.risk-facts > div { display: contents; }
+.risk-facts dt { color: var(--muted); }
+.risk-facts dd { margin: 0; }

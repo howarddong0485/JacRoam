@@ -71,6 +71,10 @@ const previewRoute = '**/function/generate_backup_plans';
     assert.match(await panel.innerText(), /quotes are simulated/i);
     passed('rain alternatives show whole-trip costs and inventory disclosure');
 
+    assert.match(await panel.locator('.risk-facts').first().textContent(),
+      /Severity\s*High\s*Rule\s*Weather exposure \(weather_exposure\)\s*Affected items\s*Outdoor garden visit\s*Likelihood\s*90%\s*Evidence\s*Source is current/);
+    passed('the risk panel shows severity, rule, affected items, likelihood and evidence state');
+
     await page.setViewportSize({width: 390, height: 844});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.setViewportSize({width: 1440, height: 1100});
