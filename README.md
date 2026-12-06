@@ -1,6 +1,8 @@
-# JacRoam — Travel Disruption Replanner
+# JacRoam
 
-**Personalized travel planning, proactive backup plans, and disruption-aware replanning.**
+**Travel Backup & Real-Time Replanning Agent**
+
+*Safeguard your trip: pre-built Plan Bs before you go, instant replanning when disruptions strike.*
 
 JacRoam is a Jac prototype for managing trips, preparing validated alternatives, and reviewing simulated changes. Initial itinerary generation is still pending; connected backups operate on saved or predefined sample trips. It considers the whole itinerary: a delayed flight can affect a rental car pickup, hotel check-in, dinner reservation, and the following day's activities.
 
