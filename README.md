@@ -93,13 +93,17 @@ Open work is tracked in [GitHub issues](https://github.com/howarddong0485/JacRoa
 
 ## Team
 
-| Role | Member | Area |
+Based on each member's merged pull requests.
+
+| Member | What they built | Pull requests |
 | --- | --- | --- |
-| P1 | Daniel Hu (`daniel24608`) | Traveler profile, requirement filters, budget ledger and feasibility |
-| P2 | `czhobro` | Cancellation policies, risk rules and evidence |
-| P3 | Gehao Dong (`howarddong0485`) | Backup planning and alternative search |
-| P4 | Zhanhao Liu (`JackyLiuhh`) | Disruption and dependency-aware replanning |
-| P5 | Mohymin Islam (`mohymin-i`) | Comparison and traveler review |
+| Gehao Dong (`howarddong0485`) | The backup-planning pipeline: Plan B/C previews, full-trip validation, snapshots and history, candidate selection, and connected multi-plan backups with shared validation and traveler review. Also the map and list itinerary, multi-city journeys, map tools and flight tracks for the assistant, private workspaces, supplier inventory, the risk-panel details, merging Replan into Backup plans and the first-run guide. | #15, #23, #30–#32, #35, #36, #38, #48, #51, #56, #58–#62, #76–#78, #83, #86, #87 |
+| Zhanhao Liu (`JackyLiuhh`) | The original Roam trip planner, dependency-aware replanning with Jac LLM selection, the guided backup and replan demo, the conversational AI planner with pet preferences and personal API keys, departure/return locations with animated routes, and the business theme. | #6, #19, #21, #25, #43, #47 |
+| Mohymin Islam (`mohymin-i`) | Cancellation-terms and risk panels with readable backup plan cards, refund-extraction fixes, simpler UI copy and themes, map place-search and city fixes, the chat web-search setting, and explanations for canceled multi-city transport. | #45, #52–#54, #71–#75 |
+| Daniel Hu (`daniel24608`) | The traveler profile contract, mandatory requirement filters (pass, fail or unknown), the budget ledger and pet requirement keys. | #22, #24, #27, #49 |
+| `czhobro` | Evidenced cancellation policies, cancellation tracking and risk rules, and the delay impact on linked items. | #16, #55 |
+
+Open: line-by-line cost breakdown by Daniel Hu (#85) and clickable chat source links by Mohymin Islam (#84).
 
 ## License
 
