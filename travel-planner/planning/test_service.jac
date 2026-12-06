@@ -462,3 +462,16 @@ test "backup plans read the pace saved in AI planner and pass it to AI plan sele
         assert result["mode"] == "llm" and len(result["plans"]) == 1;
     }
 }
+
+test "choosing the default Balanced pace in AI planner still overrides a different profile pace" {
+    with integrated_client() as client {
+        state = api(client, "create_planning_demo", scenario="rain");
+        facts = state["facts"]; facts["profile"]["pace"] = "relaxed";
+        state = api(client, "save_planning_context", trip_id=state["trip_id"], payload=facts, expected_version=state["trip_version"]);
+        assert state["preferences"] == {"pace": "relaxed", "source": "traveler_profile"};
+        saved = api(client, "assistant_save_preferences", trip_id=state["trip_id"], pet_friendly=False, pace="balanced", expected_version=state["trip_version"]);
+        # Balanced is the AI planner default, so the assistant's trip version does not change.
+        assert saved["trip_version"] == state["trip_version"];
+        assert api(client, "planning_state", trip_id=state["trip_id"])["preferences"] == {"pace": "moderate", "source": "ai_planner"};
+    }
+}
