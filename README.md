@@ -88,7 +88,7 @@ Open work is tracked in [GitHub issues](https://github.com/howarddong0485/JacRoa
 - [Journey planning](docs/JOURNEY_PLANNING.md): multi-city routes for the AI planner.
 - [Setup and complete verification](docs/LOCAL_VERIFICATION.md), including the sealed package.
 - [Free providers](docs/FREE_PROVIDERS.md), [Expedia](docs/EXPEDIA.md) and [data sources](docs/DATA_SOURCES.md).
-- [Architecture](docs/ARCHITECTURE.md) and [contributing](CONTRIBUTING.md).
+- [Architecture](docs/ARCHITECTURE.md).
 - Planning records from October and November 2026, kept for history: [MVP status](docs/MVP_STATUS.md), [progress report](docs/PROGRESS.md), [implementation plan](docs/IMPLEMENTATION_PLAN.md), [roadmap](docs/ROADMAP.md), [contract review](docs/CONTRACT_REVIEW.md) and [agentic AI assessment](docs/AGENTIC_AI_ASSESSMENT.md). The GitHub issues are the current status.
 
 ## Team
@@ -100,8 +100,6 @@ Open work is tracked in [GitHub issues](https://github.com/howarddong0485/JacRoa
 | P3 | Gehao Dong (`howarddong0485`) | Backup planning and alternative search |
 | P4 | Zhanhao Liu (`JackyLiuhh`) | Disruption and dependency-aware replanning |
 | P5 | Mohymin Islam (`mohymin-i`) | Comparison and traveler review |
-
-Ownership details and the development workflow are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
