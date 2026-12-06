@@ -4,123 +4,105 @@
 
 *Safeguard your trip: pre-built Plan Bs before you go, instant replanning when disruptions strike.*
 
-JacRoam is a Jac prototype for managing trips, preparing validated alternatives, and reviewing simulated changes. Initial itinerary generation is still pending; connected backups operate on saved or predefined sample trips. It considers the whole itinerary: a delayed flight can affect a rental car pickup, hotel check-in, dinner reservation, and the following day's activities.
+JacRoam is a travel planner built with [Jac](https://docs.jaseci.org/). It drafts a trip with you, checks the plan for risks before you leave, and rebuilds the affected part of the itinerary when something goes wrong. It works on the whole trip: a three-hour flight delay can push back the rental-car pickup, hotel check-in and dinner, and JacRoam moves or replaces them together. Nothing in your itinerary changes until you accept a plan, and nothing is ever booked, paid or canceled.
 
-> **Project status:** Early prototype. [Roam](travel-planner/README.md) provides a runnable Jac trip planner, mock backup plans, and [disruption replanning](travel-planner/replan/README.md). PR #36 delivers connected validation, risk analysis, comparison and version-safe traveler-approved updates to main. Shared contracts and separately imported source PRs still require owner coordination. This milestone uses synthetic travel data and simulated disruptions.
+> **Status:** working MVP for EECS 449 (Fall 2026). The full flow runs end to end: plan a trip, check it for risks, prepare backups, report a disruption, compare alternatives and accept one. Disruptions are simulated or reported by you, and sample replacement inventory and prices are synthetic. See [Current limits](#current-limits).
 
-The connected implementation (#34, delivered by #36) connects P1 profile/filter/budget,
-P2 risk/policy, P3 multi-plan generation and P4 transactional application through
-a typed alternative contract and Roam comparison/review UI. See the
-[connected backup guide](travel-planner/planning/README.md) for supported synthetic
-cases, source PR heads and verification. These changes do not imply those
-upstream PRs have merged or that live-provider integration is complete.
+## Try it
 
-## Documentation
+1. Start the app ([run it locally](#run-locally)).
+2. A first-time visitor sees a **Quick tour** card. Select **Start the demo** for a two-minute walkthrough of a Boston trip with a three-hour flight delay: find backups, simulate the delay, compare the revised plans and accept one. No API key is needed.
+3. The sidebar has more samples: **Explore a sample trip map**, **Walk through a flight delay** and **Try backup plans for rain**. **Quick tour** reopens the guide at any time.
 
-- [Current mock MVP status](docs/MVP_STATUS.md): implemented paths, remaining work by P1–P5, contribution attribution and delivery gates.
-- [Setup, complete verification and packaged run](docs/LOCAL_VERIFICATION.md): checksum-pinned tools, fresh environments, source/sealed runtime checks and local CI commands.
-- [Shared contract review packet](docs/CONTRACT_REVIEW.md): ownership boundaries, demonstrated invariants and remaining approvals.
-- [Progress report](docs/PROGRESS.md): delivered foundation and implementation limits.
-- [Implementation plan](docs/IMPLEMENTATION_PLAN.md): linked Issues, ownership and planned PR sequence.
-- [Architecture and LLM inputs](docs/ARCHITECTURE.md): agents, orchestration, data contracts, validation, and replanning.
-- [Product scope and roadmap](docs/ROADMAP.md): MVP boundaries, acceptance criteria, future work, and open decisions.
-- [Data integrations](docs/DATA_SOURCES.md): candidate providers, limitations, and mock-to-live integration strategy.
-- [Contributing](CONTRIBUTING.md): component ownership, development workflow, and review expectations.
-- [Backup preview demo](travel-planner/README.md#backup-preview-demo): supported mock scenarios, demo commands, and current limitations.
+## What it does
 
-## Target capabilities (MVP)
-
-| Capability | Intended behavior |
+| Area | What you can do |
 | --- | --- |
-| Personalized, Budget- and Constraint-Aware Planning | Collect the current trip profile and generate an itinerary within the budget, accounting for known taxes/fees, contingency, opening hours, and travel time. Dietary, pet, child, and accessibility requirements are core hard filters; distinguish them from soft preferences and surface missing eligibility evidence. |
-| Risk and Cancellation Awareness | Identify tight connections, weather-sensitive activities, long drives, limited hours, and restrictive bookings. Explain the affected items, supporting evidence, cancellation deadlines/fees, and possible mitigations; leave uncertain refund terms unknown. |
-| Proactive Backup Planning | Prepare validated Plan B/C options for vulnerable itinerary items or connected bookings before departure. Show activation conditions, checked time, and estimated costs; backups are suggestions, not reservations, and require refreshed evidence before selection. |
-| Disruption-Triggered, Dependency-Aware Replanning | After a delay, cancellation, weather change, closure, or traveler change, check downstream hotel, rental-car, restaurant, attraction, and transport dependencies and repair the affected portion while preserving feasible unaffected and traveler-fixed items. All replacements must still satisfy hard constraints. The MVP uses simulated or traveler-reported events; automatic live monitoring comes later. |
-| Transparent Alternative Comparison | Compare valid alternatives separately by additional cash needed now, refund loss, projected total trip cost, travel time, convenience, and subjective experience fit. Explain tradeoffs and uncertainties without double counting original payments; comparison applies to both proactive backups and disruption repairs. |
-| Traveler Review and Plan Control | Show the proposed changes and reasons, let travelers mark arrangements to keep, reject a suggestion or request a replacement, and explicitly accept a revised plan. Report conflicts with fixed items. Rejection leaves the current itinerary unchanged; acceptance updates only simulated trip state in the MVP. |
+| **AI planner** | Chat with the Travel assistant to draft an itinerary, find alternatives, replan after a change or edit trip details. Set a trip pace (Intense, Balanced or Relax) and pet-friendly planning. Every draft is checked by the server and shown as before/after changes. Chats and drafts are saved with the trip, but the itinerary changes only when you review and accept a draft. Requires an OpenAI API key (the server's or your own). |
+| **Route and Itinerary** | Plan multi-city routes with time zones and transfer buffers. See the itinerary as a map or a list, with place details, photos and recorded flight tracks. |
+| **Backup plans → Check my trip** (before you go) | Risk rules flag tight connections, rain during outdoor activities, long drives, opening-hour problems and booking terms (refund amounts and free-cancellation deadlines). Each risk shows its severity, rule, affected items and evidence, plus a likelihood when one is known (such as the chance of rain). JacRoam then prepares alternatives and checks each against traveler requirements (dietary, pet, child and accessibility), opening hours, travel time, the whole-trip budget and evidence freshness. Compare totals and changes, then accept one. |
+| **Backup plans → Something happened** (during the trip) | Report a delay or cancellation. Linked items move with it, fixed items stay as they are, and revised plans are checked for timing, links and budget. Pick one, or build your own combination of backups. |
+| **Bookings, Packing list, Budget** | Manage reservations, essentials, planned and paid costs. |
 
-## Supplemental features
+Each browser profile gets its own private workspace, and each trip keeps its own itinerary, chat history and drafts.
 
-These extend the core workflow and are not prerequisites for a feasible MVP trip.
-
-- **Consented Cross-Trip Memory:** Save approved preferences across trips with correction and deletion controls. Current-trip profile intake is a core feature and does not depend on long-term memory.
-- **Advanced Preference Modes:** Offer optional travel-style presets and richer soft-preference filters beyond the mandatory dietary, pet, child, and accessibility checks included in core planning.
-- **Expanded Landmark Discovery:** Offer deeper interest-based exploration and optional landmark suggestions beyond the basic interest matching included in core planning.
-- **Long-Term Preference Learning:** Use consented feedback across trips to improve future recommendations. Basic “not interested” feedback and requesting a replacement are core interactions.
-
-Insurance preferences and disruption-claim assistance are part of the longer-term product vision. Travelers should be able to express preferences such as no insurance, flight coverage only, hotel coverage only, or both. A preference is not purchased coverage. Future claim support would assemble policy evidence and draft claim materials for review; eligibility and reimbursement must not be assumed.
-
-## Target end-to-end journey
-
-Initial generation and the fully unified repair/comparison lifecycle are still pending; the [status matrix](docs/MVP_STATUS.md) identifies working paths.
-
-1. A family enters trip dates, a $2,000 budget, one child's age, a pet, vegetarian dining preferences, and an interest in museums and outdoor activities.
-2. The planner proposes a feasible itinerary and shows how much budget remains.
-3. The risk analyzer flags an outdoor activity and a tight arrival-day schedule. The backup planner prepares indoor alternatives and a later dinner option.
-4. A simulated flight delay changes the arrival time. The app checks transport, hotel check-in, and dinner dependencies.
-5. The traveler compares valid replacements, sees separate cash needs, refund loss, and projected total cost, and reviews the exact changes. They can keep important arrangements, reject an option, or accept a revised itinerary.
-
-Backup suggestions are not reservations. Availability, prices, and terms must be checked again before selection. In the MVP, accepting a plan changes only the simulated itinerary.
-
-## Proposed workflow
+## How it works
 
 ```mermaid
 flowchart TD
-    A[Traveler input] --> B[Profile and constraints]
-    B --> C[Search tools and initial plan]
-    C --> D[Policy extraction and validation]
-    D --> E[Risk analysis]
-    E --> F[Backup plans and validation]
-    F --> G[Traveler reviews itinerary]
-    G --> H[Disruption event]
-    H --> I[Find affected dependencies]
-    I --> J[Generate and validate dependency-aware repairs]
-    J --> K[Compare alternatives]
-    K --> L[Traveler reviews and accepts revised plan]
-    K --> M[Reject or request another option]
-    M --> J
-    L --> E
+    A[Trip, route and traveler details] --> B[Risk rules]
+    B --> C[Check my trip: generate alternatives]
+    C --> D[Validate: requirements, hours, travel time, budget, evidence]
+    E[Something happened: delay or cancellation] --> F[Move linked items and repair the affected part]
+    F --> G[Check timing, links, fixed items and budget]
+    D --> H[Compare alternatives]
+    G --> H
+    H --> I{Traveler decides}
+    I -->|Accept| J[Version-safe itinerary update]
+    I -->|Keep current plan or ask for others| C
+    J --> B
 ```
 
-The orchestrator is deterministic application code. LLMs interpret preferences, propose plans, and explain tradeoffs; code validates constraints and calculates money and time. See the [architecture guide](docs/ARCHITECTURE.md) for details.
+Deterministic code is the source of truth for time, money and validation. The language model drafts plans in the AI planner, can choose among plans that already passed every check, and explains trade-offs. Its output is schema-checked and never written to the itinerary without your review. A plan whose trip changed in the meantime is rejected instead of being applied.
 
-## Team ownership
+## Run locally
 
-The basic travel planner is a shared foundation, built first by a temporary lead or pair as a separately scoped task. Its implemented foundation supports manual trips and itinerary views. Generating an initial itinerary from mock data remains tracked in #5. This foundation task does not occupy one of the five ongoing feature-owner assignments.
-
-Confirmed owners are P1 Daniel Hu (`daniel24608`), P2 `czhobro`, P3 Gehao Dong (`howarddong0485`) and P4 Zhanhao Liu (`JackyLiuhh`). P5 remains the comparison/review role. See the [current status and implementation attribution](docs/MVP_STATUS.md); responsibility and implementation authorship are recorded separately.
-
-| Owner | Owns | Proposed directories |
-| --- | --- | --- |
-| P1 — Daniel Hu | Personalization and feasibility: ProfileAgent, mandatory filters, budget ledger, ConstraintValidator, and profile/constraint UI | `profile/`, `filter/`, `budget/`, `validate/` |
-| P2 — czhobro | Policies and risk detection: PolicyAgent, cancellation tracking, RiskAnalyzer, source evidence, and risk/policy UI | `policy/`, `risk/` |
-| P3 — Gehao Dong | Proactive backup planning: BackupAgent, alternative search/refresh adapters, validated Plan B/C options, and backup UI | `backup/`, `tools/alternatives/` |
-| P4 — Zhanhao Liu | Disruption and dependency-aware replanning: ReplanAgent, disruption simulator, dependency traversal, version-safe patch application, and disruption UI | `replan/`, `events/` |
-| P5 | Comparison and traveler control: ComparatorAgent, comparison explanations, review/accept/reject interactions, and shared page shell | `compare/`, `ui/review/`, `ui/shell/` |
-
-Each feature owner owns its logic, feature-specific UI components, tests, and integration. Modules develop independently against agreed inputs/outputs and shared fixtures; runtime dependencies go through those interfaces. Person 5 owns the review UI and page shell, not every feature's UI.
-
-Build each feature's UI within the existing Roam application. Reuse its shared navigation, trip context, visual styles, and common controls; each owner designs and implements the forms, panels, states, and interactions their feature needs. Extend Roam with feature components or pages as needed. Person 5 coordinates shared shell changes and cross-feature navigation with the affected owners.
-
-Person 1 supplies the authoritative budget and feasibility calculations; Person 2 supplies evidenced policy/refund rules; Person 5 consumes these outputs instead of duplicating monetary logic. Person 4 owns patch application and trip-version checks; Person 5 calls that interface only after explicit traveler acceptance.
-
-Assign one named owner at a time to shared schemas, orchestration walkers, common tool adapters, fixtures, and CI. The integration role may rotate by phase and is not permanently assigned to Person 1. Shared contract changes require coordination with affected owners. Proposed directories describe feature boundaries; current implementation lives under `travel-planner/`.
-
-## Getting started
+Supported platforms: macOS on Apple silicon, and Linux on x86-64 or ARM64. Native Windows is not supported; WSL 2 with Ubuntu should work like Linux x86-64, but it is not part of CI. You need Python 3.14, Git, Bash and curl.
 
 ```bash
-git clone https://github.com/howarddong0485/Travel-Disruption-Replanner.git
-cd Travel-Disruption-Replanner
-git switch main
+git clone https://github.com/howarddong0485/JacRoam.git
+cd JacRoam
 bash scripts/setup.sh
 cd travel-planner
 ../.tools/jac-0.37.23 run --dev travel
 ```
 
-The [complete verification guide](docs/LOCAL_VERIFICATION.md) records setup, sealed builds and the successful [hosted CI baseline](https://github.com/howarddong0485/Travel-Disruption-Replanner/actions/runs/41315449524). See the [Roam guide](travel-planner/README.md) for UI/CLI use. For Gehao Dong's storage-free demo, run `jac run backup/demo.jac` from `travel-planner/`. See the [backup preview demo](travel-planner/README.md#backup-preview-demo) for supported backup scenarios and the [replanning guide](travel-planner/replan/README.md) for the disruption example, optional LLM setup and validation limits. Shared agent contracts and a deployment target still need team agreement.
+Open the App URL that Jac prints. `setup.sh` downloads a checksum-verified Jac 0.37.23 and creates the Python environment.
 
-The remaining end-to-end completion target is one flow using fixture data: **profile and hard filters → plan → validate → risks → backups → simulated disruption → dependency-aware repair → compare → traveler review and acceptance**.
+The samples, Backup plans and Something happened work without any keys. For the AI planner, either enter your own OpenAI key under **OpenAI API key** in the Travel assistant (kept only in browser memory for that session), or copy `travel-planner/.env.example` to `travel-planner/.env` and set `OPENAI_API_KEY`. Supplier lookups (LiteAPI, Geoapify, Expedia) are optional and need their own keys; see [free providers](docs/FREE_PROVIDERS.md).
+
+## Tests
+
+```bash
+bash scripts/verify.sh
+```
+
+This runs the type checker, about 1,400 offline tests (model calls are stubbed), both client builds, the planning demo, a sealed package build and HTTP smoke tests against the source and the package. CI runs the same script on every pull request. Browser regressions (Playwright, `travel-planner/tests/*.browser.cjs`) run against a local server and are not part of CI; see [how to run them](travel-planner/README.md#browser-regression-check).
+
+## Current limits
+
+- **No live monitoring.** JacRoam does not watch flight status or weather feeds. Disruptions come from you or from the samples, and weather risks need a saved forecast (the samples include one).
+- **Synthetic inventory.** Check my trip has sample replacement inventory for Boston trips in USD; other trips get rescheduling options that reuse their saved items. Something happened uses simulated backups. Live supplier lookups need provider keys and are not configured on the hosted preview yet (#65).
+- **Two planning paths.** Check my trip uses the shared validation (traveler requirements, booking terms, evidence). Something happened uses the dependency-aware repair engine, which checks timing, links, fixed items and budget but not traveler requirements or booking terms. The team decided to keep both (#18).
+- **Payment timing is not modeled.** Comparisons never show a "cash due now" amount, and refunds are never assumed.
+- **The AI planner needs an OpenAI key** and uses estimated prices; check prices, hours and policies before relying on them.
+- **No license yet.** See [License](#license).
+
+Open work is tracked in [GitHub issues](https://github.com/howarddong0485/JacRoam/issues).
+
+## Documentation
+
+- [App guide](travel-planner/README.md): every feature, the CLI, demos and browser tests.
+- [Check my trip: connected backup planning](travel-planner/planning/README.md) and [policy and risk rules](travel-planner/POLICY_AND_RISK.md).
+- [Something happened: disruption repair](travel-planner/replan/README.md).
+- [Journey planning](docs/JOURNEY_PLANNING.md): multi-city routes for the AI planner.
+- [Setup and complete verification](docs/LOCAL_VERIFICATION.md), including the sealed package.
+- [Free providers](docs/FREE_PROVIDERS.md), [Expedia](docs/EXPEDIA.md) and [data sources](docs/DATA_SOURCES.md).
+- [Architecture](docs/ARCHITECTURE.md) and [contributing](CONTRIBUTING.md).
+- Planning records from October and November 2026, kept for history: [MVP status](docs/MVP_STATUS.md), [progress report](docs/PROGRESS.md), [implementation plan](docs/IMPLEMENTATION_PLAN.md), [roadmap](docs/ROADMAP.md), [contract review](docs/CONTRACT_REVIEW.md) and [agentic AI assessment](docs/AGENTIC_AI_ASSESSMENT.md). The GitHub issues are the current status.
+
+## Team
+
+| Role | Member | Area |
+| --- | --- | --- |
+| P1 | Daniel Hu (`daniel24608`) | Traveler profile, requirement filters, budget ledger and feasibility |
+| P2 | `czhobro` | Cancellation policies, risk rules and evidence |
+| P3 | Gehao Dong (`howarddong0485`) | Backup planning and alternative search |
+| P4 | Zhanhao Liu (`JackyLiuhh`) | Disruption and dependency-aware replanning |
+| P5 | Mohymin Islam (`mohymin-i`) | Comparison and traveler review |
+
+Ownership details and the development workflow are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-No license has been selected or added yet. The team should choose one before inviting external reuse.
+No license has been selected yet. The team should choose one before inviting outside reuse.
