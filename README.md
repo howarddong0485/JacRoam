@@ -67,14 +67,14 @@ The samples, Backup plans and Something happened work without any keys. For the 
 bash scripts/verify.sh
 ```
 
-This runs the type checker, about 1,400 offline tests (model calls are stubbed), both client builds, the planning demo, a sealed package build and HTTP smoke tests against the source and the package. CI runs the same script on every pull request. Browser regressions (Playwright) are listed in the [app guide](travel-planner/README.md#browser-regression-check).
+This runs the type checker, about 1,400 offline tests (model calls are stubbed), both client builds, the planning demo, a sealed package build and HTTP smoke tests against the source and the package. CI runs the same script on every pull request. Browser regressions (Playwright, `travel-planner/tests/*.browser.cjs`) run against a local server and are not part of CI; see [how to run them](travel-planner/README.md#browser-regression-check).
 
 ## Current limits
 
 - **No live monitoring.** JacRoam does not watch flight status or weather feeds. Disruptions come from you or from the samples, and weather risks need a saved forecast (the samples include one).
 - **Synthetic inventory.** Check my trip has sample replacement inventory for Boston trips in USD; other trips get rescheduling options that reuse their saved items. Something happened uses simulated backups. Live supplier lookups need provider keys and are not configured on the hosted preview yet (#65).
 - **Two planning paths.** Check my trip uses the shared validation (traveler requirements, booking terms, evidence). Something happened uses the dependency-aware repair engine, which checks timing, links, fixed items and budget but not traveler requirements or booking terms. The team decided to keep both (#18).
-- **Payment timing is not modeled.** Comparisons show projected totals and potential refund loss, never "cash due now". Refunds are never assumed.
+- **Payment timing is not modeled.** Comparisons never show a "cash due now" amount, and refunds are never assumed.
 - **The AI planner needs an OpenAI key** and uses estimated prices; check prices, hours and policies before relying on them.
 - **No license yet.** See [License](#license).
 
