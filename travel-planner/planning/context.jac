@@ -156,7 +156,17 @@ def check_payload(data: dict[str, any], state: dict[str, any]) -> dict[str, any]
     return data;
 }
 
-def build_context(state: dict[str, any], facts: dict[str, any], now: datetime) -> dict[str, any] {
+# The AI planner stores pace as intense/balanced/relax; traveler profiles use packed/moderate/relaxed.
+glob AI_PLANNER_PACE: dict[str, str] = {"intense": "packed", "balanced": "moderate", "relax": "relaxed"};
+
+"""Pace for backup plans. The AI planner is the one place a traveler sets pace, so its saved value wins over a profile value."""
+def trip_preferences(profile_pace: str, saved: dict[str, any] | None) -> dict[str, str] {
+    if saved and saved.get("pace") in AI_PLANNER_PACE { return {"pace": AI_PLANNER_PACE[saved["pace"]], "source": "ai_planner"}; }
+    if profile_pace and profile_pace != "unknown" { return {"pace": profile_pace, "source": "traveler_profile"}; }
+    return {"pace": "unknown", "source": "none"};
+}
+
+def build_context(state: dict[str, any], facts: dict[str, any], now: datetime, saved_preferences: dict[str, any] | None = None) -> dict[str, any] {
     facts = deepcopy(facts);
     active_ids = {item["id"] for item in state["items"] if item["category"] not in ("packing", "expense")};
     facts["items"] = {key: value for (key, value) in facts.get("items", {}).items() if key in active_ids};
@@ -168,6 +178,7 @@ def build_context(state: dict[str, any], facts: dict[str, any], now: datetime) -
     reconcile_item_hours(facts);
     trip = state["trip"]; source_profile = facts.get("profile");
     traveler = profile_from_data(source_profile) if source_profile else None;
+    preferences = trip_preferences(traveler.pace if traveler else "unknown", saved_preferences);
     ledger_view = to_plain(build_ledger(trip, state["items"], facts.get("reserve_minor", 0)));
     commitments = {line["item_id"]: line["committed"] for line in ledger_view["lines"]};
     profile = Profile(traveler.adults, tuple(traveler.child_ages), complete=True,
@@ -297,12 +308,13 @@ def build_context(state: dict[str, any], facts: dict[str, any], now: datetime) -
     return {"contract_version": CONTEXT_VERSION, "trip_id": trip["id"], "trip_version": state["version"],
         "checked_at": now.isoformat(),
         "base_snapshot": fingerprint, "trip": context, "risks": risks, "bundle": bundle, "facts": deepcopy(facts),
-        "ledger": ledger_view, "state": deepcopy(state), "connection_estimates": connections,
+        "ledger": ledger_view, "state": deepcopy(state), "connection_estimates": connections, "preferences": preferences,
         "sample_inventory": not state.get("journey") and supports_market(trip["destination"], trip["currency"])};
 }
 
 def public_context(context: dict[str, any]) -> dict[str, any] {
     result = {key: context[key] for key in ("contract_version", "trip_id", "trip_version", "base_snapshot", "risks", "ledger", "facts", "checked_at", "sample_inventory")};
+    result["preferences"] = context.get("preferences", {"pace": "unknown", "source": "none"});
     result["policy_reviews"] = [cancellation_review(context["bundle"], item, context["facts"].get("evidence_deadlines", {}), datetime.fromisoformat(context["checked_at"])) for item in context["bundle"].itinerary.nodes];
     result["items"] = [{key: item[key] for key in ("id", "title", "category", "date", "time", "location", "cost_cents", "done", "paid")} for item in context["state"]["items"]];
     return result;
