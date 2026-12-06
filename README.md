@@ -50,8 +50,8 @@ Deterministic code is the source of truth for time, money and validation. The la
 Supported platforms: macOS on Apple silicon, and Linux on x86-64 or ARM64. Native Windows is not supported; WSL 2 with Ubuntu should work like Linux x86-64, but it is not part of CI. You need Python 3.14, Git, Bash and curl.
 
 ```bash
-git clone https://github.com/howarddong0485/Travel-Disruption-Replanner.git
-cd Travel-Disruption-Replanner
+git clone https://github.com/howarddong0485/JacRoam.git
+cd JacRoam
 bash scripts/setup.sh
 cd travel-planner
 ../.tools/jac-0.37.23 run --dev travel
@@ -78,7 +78,7 @@ This runs the type checker, about 1,400 offline tests (model calls are stubbed),
 - **The AI planner needs an OpenAI key** and uses estimated prices; check prices, hours and policies before relying on them.
 - **No license yet.** See [License](#license).
 
-Open work is tracked in [GitHub issues](https://github.com/howarddong0485/Travel-Disruption-Replanner/issues).
+Open work is tracked in [GitHub issues](https://github.com/howarddong0485/JacRoam/issues).
 
 ## Documentation
 
