@@ -10,6 +10,12 @@ def read(conn: any, trip_id: str) -> dict[str, any] {
     return {"pet_friendly": bool(row["pet_friendly"]), "pace": row["pace"]} if row else {"pet_friendly": False, "pace": "balanced"};
 }
 
+"""The preferences the traveler actually saved, or None when they never set any (read() fills in defaults)."""
+def stored(conn: any, trip_id: str) -> dict[str, any] | None {
+    row = conn.execute("SELECT pet_friendly,pace FROM assistant_trip_preferences WHERE trip_id=?", (trip_id,)).fetchone();
+    return {"pet_friendly": bool(row["pet_friendly"]), "pace": row["pace"]} if row else None;
+}
+
 def save(conn: any, trip_id: str, pet_friendly: any, pace: str, expected_version: any) -> None {
     if type(pet_friendly) is not bool { raise ValueError("Pet-friendly must be true or false."); }
     if pace not in ["intense", "balanced", "relax"] { raise ValueError("Choose Intense, Balanced or Relax."); }
