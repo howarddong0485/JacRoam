@@ -114,6 +114,8 @@ and passed to P4. **Something happened** reports a delay or cancellation and
 uses the dependency-aware repair path (formerly the separate **Replan** tab); the
 guided demo below uses it.
 
+A first-time visitor with no trips sees a **Quick tour** card at the top of the page with the four demo steps and **Start the demo**. It never blocks the page; **Not now** or ✕ hides it for that browser, and **Quick tour** in the sidebar shows it again. `tests/first_run_guide.browser.cjs` checks showing, dismissing, reopening and starting the demo.
+
 Click **Walk through a flight delay** in the sidebar or under **Backup plans → Something happened**. Each start saves a separate Boston/USD trip with six scheduled items, a USD 1,500 budget, dependencies and a protected museum visit.
 
 1. **Generate backups:** Dinner is preselected. Click **Find backup plans** to fetch up to two synthetic dining alternatives. For rain backups, select the rain scenario and **Outdoor harbor walk**.
