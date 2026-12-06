@@ -10,6 +10,12 @@ def read(conn: any, trip_id: str) -> dict[str, any] {
     return {"pet_friendly": bool(row["pet_friendly"]), "pace": row["pace"]} if row else {"pet_friendly": False, "pace": "balanced"};
 }
 
+"""The preferences the traveler actually saved, or None when they never set any (read() fills in defaults)."""
+def stored(conn: any, trip_id: str) -> dict[str, any] | None {
+    row = conn.execute("SELECT pet_friendly,pace FROM assistant_trip_preferences WHERE trip_id=?", (trip_id,)).fetchone();
+    return {"pet_friendly": bool(row["pet_friendly"]), "pace": row["pace"]} if row else None;
+}
+
 def save(conn: any, trip_id: str, pet_friendly: any, pace: str, expected_version: any) -> None {
     if type(pet_friendly) is not bool { raise ValueError("Pet-friendly must be true or false."); }
     if pace not in ["intense", "balanced", "relax"] { raise ValueError("Choose Intense, Balanced or Relax."); }
@@ -18,9 +24,12 @@ def save(conn: any, trip_id: str, pet_friendly: any, pace: str, expected_version
     row = conn.execute("SELECT version FROM trip_versions WHERE trip_id=?", (trip_id,)).fetchone();
     if row is None { raise ValueError("Trip no longer exists."); }
     if row["version"] != expected_version { raise ValueError("Your trip changed. Reload preferences and try again."); }
-    if read(conn, trip_id) != {"pet_friendly": pet_friendly, "pace": pace} {
+    changed = read(conn, trip_id) != {"pet_friendly": pet_friendly, "pace": pace};
+    # Record a first explicit choice even when it equals the defaults, so Backup plans
+    # can tell "chose Balanced" from "never chose" and let it override a profile pace.
+    if changed or stored(conn, trip_id) is None {
         conn.execute("INSERT INTO assistant_trip_preferences VALUES (?,?,?) ON CONFLICT(trip_id) DO UPDATE SET pet_friendly=excluded.pet_friendly,pace=excluded.pace", (trip_id, int(pet_friendly), pace));
-        conn.execute("UPDATE trip_versions SET version=version+1 WHERE trip_id=?", (trip_id,));
     }
+    if changed { conn.execute("UPDATE trip_versions SET version=version+1 WHERE trip_id=?", (trip_id,)); }
     conn.commit();
 }

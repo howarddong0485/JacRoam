@@ -1,7 +1,7 @@
 import from copy { deepcopy }
 import from datetime { datetime, timezone, timedelta }
 import from planning.fixtures { sample_state }
-import from planning.context { build_context, check_payload }
+import from planning.context { build_context, check_payload, public_context, trip_preferences }
 import from planning.profile_io { profile_from_data }
 import from backup.validation { validate_replacement }
 import from backup.validation_models { RiskContext, Replacement }
@@ -56,4 +56,19 @@ test "P1 mandatory filter is used for arbitrary hard requirements and species-sp
     result = validate_replacement(trip, risk, candidate, CONTEXT_CLOCK);
     assert any(c["status"] == "unknown" and "dietary:nut_free" in c["message"] for c in result["checks"]);
     assert result["status"] != "passed_fixture_checks";
+}
+
+test "the AI planner pace is the pace backup plans use, with the profile as a fallback" {
+    (state, facts) = sample_state(CONTEXT_CLOCK);
+    profile_only = build_context(state, facts, CONTEXT_CLOCK);
+    assert profile_only["preferences"] == {"pace": "moderate", "source": "traveler_profile"};
+    saved = build_context(state, facts, CONTEXT_CLOCK, {"pet_friendly": False, "pace": "relax"});
+    assert saved["preferences"] == {"pace": "relaxed", "source": "ai_planner"};
+    assert public_context(saved)["preferences"] == {"pace": "relaxed", "source": "ai_planner"};
+    # The saved preference does not change plan identity inputs or validation.
+    assert saved["base_snapshot"] == profile_only["base_snapshot"];
+    assert build_context(state, {}, CONTEXT_CLOCK)["preferences"] == {"pace": "unknown", "source": "none"};
+    assert trip_preferences("unknown", {"pace": "intense"}) == {"pace": "packed", "source": "ai_planner"};
+    assert trip_preferences("relaxed", {"pace": "not-a-pace"}) == {"pace": "relaxed", "source": "traveler_profile"};
+    assert trip_preferences("unknown", None) == {"pace": "unknown", "source": "none"};
 }

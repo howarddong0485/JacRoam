@@ -497,7 +497,7 @@ def:pub planning_state(workspace_key: str, trip_id: str) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
     try {
         conn.execute("BEGIN");
-        result = public_context(build_context(snapshot(conn, trip_id), read_facts(conn, trip_id), clock()));
+        result = public_context(build_context(snapshot(conn, trip_id), read_facts(conn, trip_id), clock(), ai_preferences.stored(conn, trip_id)));
         result["review_statuses"] = {};
         for row in conn.execute("SELECT id,status,payload FROM replan_proposals WHERE trip_id=? ORDER BY rowid DESC LIMIT 100", (trip_id,)) {
             proposal = json.loads(row["payload"]);
@@ -520,7 +520,7 @@ def:pub save_planning_context(workspace_key: str, trip_id: str, payload: dict[st
         conn.execute("DELETE FROM planning_route_invalidations WHERE trip_id=?", (trip_id,));
         conn.execute("INSERT INTO planning_contexts VALUES (?,?) ON CONFLICT(trip_id) DO UPDATE SET payload=excluded.payload",
             (trip_id, json.dumps(facts, sort_keys=True, allow_nan=False)));
-        result = public_context(build_context(snapshot(conn, trip_id), facts, clock()));
+        result = public_context(build_context(snapshot(conn, trip_id), facts, clock(), ai_preferences.stored(conn, trip_id)));
         conn.commit(); return result;
     } except Exception { conn.rollback(); raise; }
     finally { conn.close(); }
@@ -601,7 +601,7 @@ def:pub generate_backup_plans(workspace_key: str, trip_id: str, expected_version
             return _replay_planning_run(conn, previous["payload"], state["version"], clock());
         }
         if state["version"] != expected_version { raise ValueError("Trip changed; reload before finding plans"); }
-        context = build_context(state, read_facts(conn, trip_id), clock());
+        context = build_context(state, read_facts(conn, trip_id), clock(), ai_preferences.stored(conn, trip_id));
         excluded = set(exclude_candidate_ids);
         for row in conn.execute("SELECT payload FROM replan_proposals WHERE trip_id=? AND base_version=? AND status='rejected'", (trip_id, expected_version)) {
             rejected_plan = json.loads(row["payload"]);
@@ -680,7 +680,7 @@ def:pub create_planning_demo(workspace_key: str, scenario: str = "rain") -> dict
                     "expires_at": (now + datetime.timedelta(minutes=30)).isoformat()}});
         }
         conn.execute("INSERT INTO planning_contexts VALUES (?,?)", (trip_id, json.dumps(facts, sort_keys=True)));
-        current = public_context(build_context(snapshot(conn, trip_id), facts, clock()));
+        current = public_context(build_context(snapshot(conn, trip_id), facts, clock(), ai_preferences.stored(conn, trip_id)));
         conn.commit(); return current;
     } except Exception { conn.rollback(); raise; }
     finally { conn.close(); }

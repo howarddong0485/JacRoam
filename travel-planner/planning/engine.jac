@@ -197,6 +197,7 @@ def generate_plans(context: dict[str, any], now: datetime, risk_ids: list[str] |
         try {
             eligible = {plan["id"]: plan for plan in plans if plan["selectable"]};
             choice = select_backup_plans({"limit": max_plans, "interests": list(context["trip"].profile.interests),
+                "pace": context.get("preferences", {}).get("pace", "unknown"),
                 "plans": [{"id": p["id"], "strategy": p["strategy"], "comparison": p["comparison"]} for p in eligible.values()]});
             if not choice.plan_ids or len(choice.plan_ids) > max_plans or len(set(choice.plan_ids)) != len(choice.plan_ids) or set(choice.plan_ids) - set(eligible) {
                 raise ValueError("Unsupported model plan IDs");

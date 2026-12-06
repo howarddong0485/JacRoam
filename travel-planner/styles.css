@@ -99,6 +99,18 @@ input, select, textarea, .primary { border-radius: 5px; }
 .trip-workflow small { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
 .backup-workspace { display: grid; gap: 20px; }
 .backup-check { display: grid; gap: 20px; }
+.first-run-guide { margin-bottom: 24px; border-color: var(--accent); }
+.first-run-guide .guide-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.first-run-guide h2 { margin: 4px 0 10px; }
+.first-run-guide h2:focus { outline: none; }
+.first-run-guide > p:not(.section-caption) { font-size: 13px; color: var(--muted); max-width: 760px; }
+.guide-heading .text-button { font-size: 16px; line-height: 1; }
+.guide-steps { margin: 14px 0 16px; padding-left: 22px; display: grid; gap: 8px; font-size: 13px; line-height: 1.6; max-width: 760px; }
+.guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.guide-actions .primary { width: auto; margin-top: 0; }
+.first-run-guide .section-caption { margin: 12px 0 0; }
+.tabs-divider { flex: 0 0 1px; align-self: stretch; margin-bottom: 12px; background: var(--line); }
+.tabs button[data-group="secondary"]:not([data-active="true"]) { color: var(--subtle); }
 .backup-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; margin: 14px 0 4px; }
 .backup-modes button { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
 .backup-modes button:hover { border-color: var(--accent); }

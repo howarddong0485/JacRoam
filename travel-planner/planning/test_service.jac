@@ -11,6 +11,7 @@ import from unittest.mock { patch }
 import from dataclasses { replace }
 import from jaclang.testing.testing { JacTestClient }
 import from tools.alternatives.catalog { observe }
+import from planning.agent { BackupSelection }
 
 @contextmanager
 def integrated_client -> any {
@@ -439,5 +440,38 @@ test "deleting a connected demo item leaves planning load generation and facts r
         assert all(record["node_id"] != removed["id"] for record in fresh["facts"]["place_hours"]);
         generate(client, fresh);
         api(client, "save_planning_context", trip_id=trip_id, payload=fresh["facts"], expected_version=fresh["trip_version"]);
+    }
+}
+
+test "backup plans read the pace saved in AI planner and pass it to AI plan selection" {
+    with integrated_client() as client {
+        state = api(client, "create_planning_demo", scenario="rain");
+        assert state["preferences"] == {"pace": "moderate", "source": "traveler_profile"};
+        api(client, "assistant_save_preferences", trip_id=state["trip_id"], pet_friendly=False, pace="relax", expected_version=state["trip_version"]);
+        state = api(client, "planning_state", trip_id=state["trip_id"]);
+        assert state["preferences"] == {"pace": "relaxed", "source": "ai_planner"};
+        packets: list[dict[str, any]] = [];
+        def choose(packet: dict[str, any]) -> BackupSelection {
+            packets.append(packet);
+            return BackupSelection(plan_ids=[packet["plans"][0]["id"]], explanation="Fewest changes for a relaxed pace.");
+        }
+        with patch("planning.engine.select_backup_plans", side_effect=choose) {
+            result = generate(client, state, use_llm=True);
+        }
+        assert packets and packets[0]["pace"] == "relaxed";
+        assert result["mode"] == "llm" and len(result["plans"]) == 1;
+    }
+}
+
+test "choosing the default Balanced pace in AI planner still overrides a different profile pace" {
+    with integrated_client() as client {
+        state = api(client, "create_planning_demo", scenario="rain");
+        facts = state["facts"]; facts["profile"]["pace"] = "relaxed";
+        state = api(client, "save_planning_context", trip_id=state["trip_id"], payload=facts, expected_version=state["trip_version"]);
+        assert state["preferences"] == {"pace": "relaxed", "source": "traveler_profile"};
+        saved = api(client, "assistant_save_preferences", trip_id=state["trip_id"], pet_friendly=False, pace="balanced", expected_version=state["trip_version"]);
+        # Balanced is the AI planner default, so the assistant's trip version does not change.
+        assert saved["trip_version"] == state["trip_version"];
+        assert api(client, "planning_state", trip_id=state["trip_id"])["preferences"] == {"pace": "moderate", "source": "ai_planner"};
     }
 }

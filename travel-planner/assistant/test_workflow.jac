@@ -445,3 +445,80 @@ test "saved route endpoints reach the assistant and changing them makes drafts s
         assert service.list_items(TEST_WORKSPACE, id) == [];
     }
 }
+
+test "Chinese requests and replies keep their text, reach the model unchanged and make reviewable drafts" {
+    with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH": os.path.join(directory, "trip.sqlite3")}) {
+        id = trip(); request = "幫我安排一個下雨天的博物館行程";
+        reply = {"answer": "這是一個估計的選項。", "sources": [{"url": "https://example.com/museum", "title": "博物館資料"}],
+            "plans": [{"title": "博物館上午行程", "summary": "下雨時的室內選項。",
+                "changes": [{**change(), "title": "波士頓美術館參觀", "notes": "門票為估計值，請確認開放時間。"}]}]};
+        with patch.object(provider, "generate", return_value=reply) as model, patch.object(provider, "repair", return_value=reply) {
+            state = service.assistant_chat(TEST_WORKSPACE, id, request, "plan", False, str(uuid4()));
+            assert model.call_args[0][2] == request;
+        }
+        assert [m["text"] for m in state["messages"] if m["role"] == "user"] == [request];
+        draft = state["drafts"][0];
+        assert draft["title"] == "博物館上午行程" and draft["can_apply"];
+        assert "博物館上午行程" in state["messages"][-1]["text"];
+        assert service.list_items(TEST_WORKSPACE, id) == [];
+        service.assistant_review(TEST_WORKSPACE, id, draft["id"], True, True);
+        assert [item.title for item in service.list_items(TEST_WORKSPACE, id)] == ["波士頓美術館參觀"];
+        # The next turn sends the earlier Chinese exchange back to the model as history.
+        with patch.object(provider, "generate", return_value={"answer": "不客氣。", "sources": [], "plans": []}) as model {
+            later = service.assistant_chat(TEST_WORKSPACE, id, "謝謝", "ask", False, str(uuid4()));
+            assert request in [m["text"] for m in model.call_args[0][1]];
+        }
+        assert later["messages"][-1]["text"] == "不客氣。";
+    }
+}
+
+test "an ambiguous reference gets a clarifying question without a draft, and the follow-up resolves it" {
+    with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH": os.path.join(directory, "trip.sqlite3")}) {
+        id = trip();
+        walk = service.save_item(TEST_WORKSPACE, id, "Freedom Trail walk", "activity", "2027-01-01", "10:00", "Boston", cost="20");
+        cruise = service.save_item(TEST_WORKSPACE, id, "Harbor cruise", "activity", "2027-01-01", "13:00", "Boston", cost="20");
+        before = [(item.id, item.time) for item in service.list_items(TEST_WORKSPACE, id)];
+        question = "Which activity should move to 15:00: Freedom Trail walk at 10:00 or Harbor cruise at 13:00?";
+        with patch.object(provider, "generate", return_value={"answer": question, "sources": [], "plans": []}) as model {
+            state = service.assistant_chat(TEST_WORKSPACE, id, "Move it to 3pm", "plan", False, str(uuid4()));
+            timeline = [stop["title"] for stop in model.call_args[0][0]["saved_timeline"]];
+            assert "Freedom Trail walk" in timeline and "Harbor cruise" in timeline;
+        }
+        assert state["drafts"] == [] and state["messages"][-1]["text"] == question;
+        assert [(item.id, item.time) for item in service.list_items(TEST_WORKSPACE, id)] == before;
+        moved = {**change(cruise.id), "title": "Harbor cruise", "time": "15:00", "cost_cents": 2000, "notes": ""};
+        answer = {"answer": "Moved the harbor cruise.", "sources": [], "plans": [{"title": "Later harbor cruise", "summary": "Harbor cruise at 15:00.", "changes": [moved]}]};
+        with patch.object(provider, "generate", return_value=answer) as model {
+            state = service.assistant_chat(TEST_WORKSPACE, id, "The harbor cruise", "plan", False, str(uuid4()));
+            history = [m["text"] for m in model.call_args[0][1]];
+            assert "Move it to 3pm" in history and question in history;
+        }
+        draft = state["drafts"][0];
+        assert [change["item_id"] for change in draft["changes"]] == [cruise.id] and draft["can_apply"];
+        service.assistant_review(TEST_WORKSPACE, id, draft["id"], True, True);
+        saved = {item.id: item.time for item in service.list_items(TEST_WORKSPACE, id)};
+        assert saved == {walk.id: "10:00", cruise.id: "15:00"};
+    }
+}
+
+test "distinct follow-up requests keep separate drafts and only the reviewed one is applied" {
+    with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH": os.path.join(directory, "trip.sqlite3")}) {
+        id = trip(); check = unittest.TestCase();
+        museum = send(id, result())["drafts"][0];
+        dinner = {**change(), "title": "Dinner in the North End", "category": "food", "time": "19:00", "cost_cents": 4500};
+        follow_up = {"answer": "Here is a dinner option.", "sources": [], "plans": [{"title": "North End dinner", "summary": "Dinner after the museum.", "changes": [dinner]}]};
+        with patch.object(provider, "generate", return_value=follow_up) as model {
+            state = service.assistant_chat(TEST_WORKSPACE, id, "Also add dinner", "plan", False, str(uuid4()));
+            assert [d["title"] for d in model.call_args[0][0]["recent_drafts"]] == ["Museum morning"];
+        }
+        drafts = {d["title"]: d for d in state["drafts"]};
+        assert set(drafts) == {"Museum morning", "North End dinner"} and all(d["status"] == "pending" for d in drafts.values());
+        service.assistant_review(TEST_WORKSPACE, id, drafts["North End dinner"]["id"], True, True);
+        assert [item.title for item in service.list_items(TEST_WORKSPACE, id)] == ["Dinner in the North End"];
+        # The earlier draft was built for the old itinerary, so it is stale and cannot be applied by accident.
+        statuses = {d["title"]: d["status"] for d in service.assistant_state(TEST_WORKSPACE, id)["drafts"]};
+        assert statuses == {"Museum morning": "stale", "North End dinner": "accepted"};
+        with check.assertRaises(ValueError) { service.assistant_review(TEST_WORKSPACE, id, museum["id"], True, True); }
+        assert len(service.list_items(TEST_WORKSPACE, id)) == 1;
+    }
+}

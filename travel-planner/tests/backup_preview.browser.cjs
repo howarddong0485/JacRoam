@@ -69,7 +69,8 @@ const previewRoute = '**/function/generate_backup_plans';
     await generate();
     assert.match(await options.first().innerText(), /Projected trip total/);
     assert.match(await panel.innerText(), /quotes are simulated/i);
-    passed('rain alternatives show whole-trip costs and inventory disclosure');
+    assert.equal(await options.first().getByText('Cash due now').count(), 0);
+    passed('rain alternatives show whole-trip costs and inventory disclosure, without an always-unknown cash-due-now row');
 
     assert.match(await panel.locator('.risk-facts').first().textContent(),
       /Severity\s*High\s*Rule\s*Weather exposure \(weather_exposure\)\s*Affected items\s*Outdoor garden visit\s*Likelihood\s*90%\s*Evidence\s*Source is current/);

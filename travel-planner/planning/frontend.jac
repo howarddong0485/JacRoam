@@ -58,6 +58,15 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
         return labels.get(value, value);
     }
     def title(id: str) -> str { matches = [i for i in (state.get("items", items) if state else items) if i.id == id]; return matches[0].title if matches else "Itinerary item"; }
+    def paceNote -> str {
+        preferences: dict[str, str] = state.get("preferences", {}) if state else {};
+        labels: dict[str, str] = {"packed": "Intense", "moderate": "Balanced", "relaxed": "Relax"};
+        pace: str = preferences.get("pace", "unknown");
+        label: str = labels.get(pace, pace);
+        if preferences.get("source") == "ai_planner" { return "Pace: " + label + ", from your AI planner preferences. When AI chooses among plans, it takes this into account."; }
+        if pace != "unknown" { return "Pace: " + label + ". To change it, set your pace in AI planner."; }
+        return "Pace isn't set. Choose Intense, Balanced or Relax in AI planner to have AI plan choices take it into account.";
+    }
     def petSize(species: str, profile: any) -> str {
         matches = [p for p in (profile["pets"] if profile else []) if p["species"] == species];
         return matches[0]["size"] if matches else "unknown";
@@ -165,10 +174,12 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
             payload["contract_version"] = "roam.planning-context.v1"; payload["zone"] = zone;
             payload["reserve_minor"] = int(round(float(reserve) * 100));
             old = payload.get("profile");
+            savedPace: str = state.get("preferences", {}).get("pace", "unknown");
             payload["profile"] = {"id": old["id"] if old else "traveler-" + trip_id, "contract_version": "person1.traveler-profile.v1",
                 "adults": int(adults), "child_ages": [int(age) for age in split(children)],
                 "pets": [{"species": species, "size": petSize(species, old)} for species in split(pets)],
-                "requirements": requirements(), "interests": old["interests"] if old else [], "pace": old["pace"] if old else "unknown"};
+                "requirements": requirements(), "interests": old["interests"] if old else [],
+                "pace": savedPace if savedPace != "unknown" else old["pace"] if old else "unknown"};
             payload["items"] = details;
             proof = {"source": "user://trip/" + trip_id + "/confirmed-facts", "checked_at": new(Date).toISOString(), "expires_at": new(Date, Date.now() + 900000).toISOString()};
             for item in scheduled {
@@ -268,6 +279,7 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
                         <label>Budget reserve<input inputMode="decimal" value={reserve} onChange={lambda (e: ChangeEvent) { reserve = e.target.value; clear(); }}/></label>
                     </div>
                     <label className="replan-check"><input type="checkbox" checked={wheelchair} onChange={lambda (e: ChangeEvent) { wheelchair = e.target.checked; clear(); }}/>Wheelchair access required</label>
+                    <p className="muted planning-pace">{paceNote()}</p>
                     <p>Confirm only what you know. Anything you leave unconfirmed (prices, requirements, hours, travel times) stays unknown.</p>
                     {[<details className="planning-item-facts" key={item.id}><summary>{item.title}</summary>
                         <div className="validation-controls">
@@ -340,7 +352,7 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
                         <div><dt>Projected trip total, with reserve</dt><dd>{money(plan["comparison"]["projected_total_minor"])}</dd></div>
                         <div><dt>Change in planned total</dt><dd>{costChange(plan["comparison"]["planned_difference_minor"])}</dd></div>
                         <div><dt>New purchase quotes</dt><dd>{money(plan["comparison"]["new_purchase_quotes_minor"])}</dd></div>
-                        <div><dt>Cash due now</dt><dd>{money(plan["comparison"]["cash_needed_now_minor"])}</dd></div>
+                        {(<div><dt>Cash due now</dt><dd>{money(plan["comparison"]["cash_needed_now_minor"])}</dd></div>) if plan["comparison"]["cash_needed_now_minor"] is not None else None}
                         <div><dt>Potential cash not refunded</dt><dd>{money(plan["comparison"]["refund_loss_minor"])}</dd></div>
                         <div><dt>Potential credit</dt><dd>{money(plan["comparison"]["eligible_credit_minor"])}</dd></div></dl>
                     <p className="muted">No refunds assumed. Quotes are not amounts due now.</p>

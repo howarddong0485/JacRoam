@@ -342,9 +342,7 @@ def:pub ItineraryReview(trip_id: str, currency: str, items: any, request: any,
                     <div><dt>Projected trip total</dt><dd>{money(comparison["projected_total_minor"])}</dd></div>
                     <div><dt>Change in total</dt><dd>{money(comparison["planned_difference_minor"])}</dd></div>
                     <div><dt>New purchase quotes</dt><dd>{money(comparison["new_purchase_quotes_minor"])}</dd></div>
-                    <div><dt>Cash due now</dt><dd>{money(comparison["cash_needed_now_minor"]) if comparison["cash_needed_now_minor"] is not None else
-                        (<EvidencePopover id="cash-evidence" checks={[{"code": "payment timing", "message": "Payment timing, received refunds and usable credits have not been supplied. Purchase quotes alone do not establish an amount due now."}]}
-                            sources={[]} onFacts={lambda { onFacts("budget"); }} actionLabel="View trip budget"/>)}</dd></div>
+                    {(<div><dt>Cash due now</dt><dd>{money(comparison["cash_needed_now_minor"])}</dd></div>) if comparison["cash_needed_now_minor"] is not None else None}
                 </dl>
                 <p className="section-caption">Totals include any saved reserve. Quotes are estimates.</p>
                 {(<div className="review-unresolved"><strong>Needs confirmation</strong>
