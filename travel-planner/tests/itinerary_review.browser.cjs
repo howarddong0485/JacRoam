@@ -162,12 +162,9 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     assert.notEqual(await panel.locator('.review-costs').innerText(), beforeCost);
     assert(await page.locator('.itinerary-proposed').count());
     assert.deepEqual(await listItems(saved.trip_id), before);
-    const cashInfo = panel.locator('.review-costs .evidence-trigger');
-    await cashInfo.click();
+    // Payment timing is not modeled, so the always-unknown "Cash due now" row is hidden (#13).
+    assert.equal(await panel.locator('.review-costs').getByText('Cash due now').count(), 0);
     const explanation = page.getByRole('dialog', {name: 'Why confirmation is needed'});
-    await explanation.getByText(/Payment timing, received refunds/).waitFor();
-    await page.keyboard.press('Escape');
-    await explanation.waitFor({state: 'hidden'});
     assert(await panel.isVisible());
     const startTimes = generatedPlans.map(plan => plan.replacements.find(change => change.replaces_id === activity.id).item.start.local);
     const earlyIndex = startTimes.indexOf([...startTimes].sort()[0]);
