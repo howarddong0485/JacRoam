@@ -28,7 +28,7 @@ def legLabel(route: any, leg: any) -> str {
 
 def:pub app -> JsxElement {
     has trips: list[TripView] = [], items: list[ItemView] = [], selected: str = "",
-        tab: str = "planner", aiData: dict[str, any] = {}, aiReload: int = 0, aiCompose: int = 0,
+        tab: str = "planner", backupMode: str = "check", aiData: dict[str, any] = {}, aiReload: int = 0, aiCompose: int = 0,
         aiMode: str = "ask", aiText: str = "", day: str = "", loading: bool = True, busy: bool = False,
         error: str = "", notice: str = "", requestRef: Ref[int] = Ref(0), tripViews: Ref[any] = Ref({}), loadedTrip: str = "",
         trip_form: bool = False, trip_review: bool = False, editing_trip: str = "", trip_title: str = "",
@@ -243,6 +243,9 @@ def:pub app -> JsxElement {
             saved_workspace: any = browser.JSON.parse(browser.sessionStorage.getItem("roam.workspace") or "null");
             if saved_workspace and saved_workspace["tab"] in ["planner", "journey", "itinerary", "backups", "replan", "bookings", "packing", "budget"] {
                 selected = saved_workspace["trip_id"]; tab = saved_workspace["tab"];
+                if saved_workspace.get("mode") in ["report", "check"] { backupMode = saved_workspace["mode"]; }
+                # Replan is now the "Something happened" start in Backup plans.
+                if tab == "replan" { tab = "backups"; backupMode = "report"; }
                 if selected {
                     view_key = "roam.itinerary-view." + selected;
                     if browser.localStorage.getItem("roam.itinerary-view") == "list" and not browser.localStorage.getItem(view_key) {
@@ -255,9 +258,9 @@ def:pub app -> JsxElement {
         } except Exception {}
         await refresh();
     }
-    can with [selected, tab, loading] entry {
+    can with [selected, tab, backupMode, loading] entry {
         if selected and not loading {
-            try { browser.sessionStorage.setItem("roam.workspace", browser.JSON.stringify({"trip_id": selected, "tab": tab})); }
+            try { browser.sessionStorage.setItem("roam.workspace", browser.JSON.stringify({"trip_id": selected, "tab": tab, "mode": backupMode})); }
             except Exception {}
         }
     }
@@ -398,8 +401,8 @@ def:pub app -> JsxElement {
                 <datalist id="journey-zones">{[<option key={zone} value={zone}/> for zone in ["America/Detroit", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Asia/Shanghai", "Asia/Seoul", "Asia/Singapore", "Australia/Sydney", "Pacific/Honolulu"]]}</datalist>
                 <nav className="tabs" aria-label="Travel sections">{[
                     <button type="button" key={value} data-active={tab == value} onClick={lambda { chooseTab(value); }} disabled={busy or loading}>
-                        {"AI planner" if value == "planner" else "Itinerary" if value == "itinerary" else "Route" if value == "journey" else "Backup plans" if value == "backups" else "Replan" if value == "replan" else "Bookings" if value == "bookings" else "Packing list" if value == "packing" else "Budget"}
-                    </button> for value in ["planner", "journey", "itinerary", "backups", "replan", "bookings", "packing", "budget"]
+                        {"AI planner" if value == "planner" else "Itinerary" if value == "itinerary" else "Route" if value == "journey" else "Backup plans" if value == "backups" else "Bookings" if value == "bookings" else "Packing list" if value == "packing" else "Budget"}
+                    </button> for value in ["planner", "journey", "itinerary", "backups", "bookings", "packing", "budget"]
                 ]}</nav>
                 {(<RouteEditor key={selected} trip={current} data={journeyData} onSaved={lambda (data: any) { return routeSaved(renderedTripId); }} onPlan={composeAI} disabled={busy or loading}/>) if tab in ["planner", "journey"] else None}
                 <div id="itinerary-view-toolbar" className={"itinerary-view-toolbar" if tab == "itinerary" else ""}>
@@ -417,14 +420,22 @@ def:pub app -> JsxElement {
                 </div>
                 {(<section className="backup-workspace" aria-label="Backup plans">
                     <div className="card workflow-intro"><h2>Backup plans</h2>
-                        <p>Get alternatives for a risk such as rain or a late arrival. Compare their cost and timing, then accept one to update your itinerary.</p>
-                        <div className="planning-demo-actions"><button type="button" className="secondary" disabled={busy} onClick={lambda { createIntegratedDemo("rain"); }}>Load rain sample</button>
-                            <button type="button" className="secondary" disabled={busy} onClick={lambda { createIntegratedDemo("arrival_delay"); }}>Load late-arrival sample</button></div>
-                        <button type="button" className="text-button" onClick={lambda { chooseTab("replan"); }}>Replan after a disruption →</button>
+                        <p>Start from what you know. Compare cost and timing, then accept a plan to update your itinerary. Nothing changes until you accept.</p>
+                        <div className="backup-modes" role="group" aria-label="How to start">
+                            <button type="button" aria-pressed={backupMode == "report"} disabled={busy} onClick={lambda { backupMode = "report"; }}>
+                                <strong>Something happened</strong><small>A delay or cancellation. Get revised plans right away, with linked items moved for you.</small></button>
+                            <button type="button" aria-pressed={backupMode == "check"} disabled={busy} onClick={lambda { backupMode = "check"; }}>
+                                <strong>Check my trip</strong><small>Look for risks such as rain or a tight connection, with traveler requirements and booking terms checked.</small></button>
+                        </div>
+                        {(<div className="planning-demo-actions"><button type="button" className="secondary" disabled={busy} onClick={createDemo}>Walk through a flight delay</button></div>) if backupMode == "report" else
+                            (<div className="planning-demo-actions"><button type="button" className="secondary" disabled={busy} onClick={lambda { createIntegratedDemo("rain"); }}>Load rain sample</button>
+                            <button type="button" className="secondary" disabled={busy} onClick={lambda { createIntegratedDemo("arrival_delay"); }}>Load late-arrival sample</button></div>)}
                     </div>
-                    <BackupPanel key={selected} trip={current} items={items} onApplied={backupApplied}/>
-                    <SupplierInventory key={selected + ":" + current.start_date + ":" + current.end_date + ":" + current.destination + ":" + current.currency}
-                        trip={current}/>
+                    {(<ReplanPanel key={selected} trip_id={selected} currency={current.currency} onApplied={refresh}/>) if backupMode == "report" else (<div className="backup-check">
+                        <BackupPanel key={selected} trip={current} items={items} onApplied={backupApplied}/>
+                        <SupplierInventory key={selected + ":" + current.start_date + ":" + current.end_date + ":" + current.destination + ":" + current.currency}
+                            trip={current}/>
+                    </div>)}
                 </section>) if not loading and tab == "backups" else None}
                 {mapWorkspace if tab == "planner" else None}
                 {(<AIPlanner key={"planner:" + selected} data={aiData if aiData.get("trip_id") == selected else {}} currency={current.currency} onCompose={composeAI} onReview={reviewAI} onPrices={priceAI} onConnections={connectionsAI} onPreferences={savePreferences} busy={busy}/>) if tab == "planner" else None}
@@ -435,11 +446,10 @@ def:pub app -> JsxElement {
                     <p><span>Still to pay</span><strong>{money(total - paid, current.currency)}</strong></p>
                     {(<p className="over-budget">{"Over budget by " + money(total - current.budget_cents, current.currency)}</p>) if current.budget_cents and total > current.budget_cents else None}
                 </div></section>) if tab == "budget" else None}
-                {(<ReplanPanel key={selected} trip_id={selected} currency={current.currency} onApplied={refresh}/>) if tab == "replan" else None}
                 {(<GuidedDemo key={selected} trip={current} items={items} onRefresh={refresh}
                     onViewItinerary={lambda { chooseTab("itinerary"); }}/>) if tab == "demo" else None}
                 <div className="detail-grid" data-view={itineraryView if tab == "itinerary" else ""}
-                    data-reviewing={bool(reviewRequest)} hidden={tab in ["planner", "journey", "backups", "replan", "demo"]}>
+                    data-reviewing={bool(reviewRequest)} hidden={tab in ["planner", "journey", "backups", "demo"]}>
                     {mapWorkspace if mapVisible else None}
                     <div className="itinerary-main">
                         <section className="card plan-card">

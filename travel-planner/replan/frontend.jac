@@ -1,4 +1,4 @@
-"""Disruption simulation and review of combined mock backup plans."""
+"""The "Something happened" start in Backup plans: report a delay or cancellation and review combined backup plans."""
 import from workspace { workspaceKey }
 import from server.main { replan_state, replan_save_rules, replan_save_dependency,
     propose_replan, review_replan, combine_replan }
@@ -135,14 +135,14 @@ def:pub ReplanPanel(trip_id: str, currency: str, onApplied: any) -> JsxElement {
     }
     available = [i for i in state["items"] if i["category"] in ["transport", "stay", "food", "activity"]];
     <section className="replan-workspace">
-        <div className="card replan-intro"><h2>Replan your trip</h2>
+        <div className="card replan-intro"><h2>Something happened</h2>
             <p>Pick a delayed or canceled item to get revised plans. Review what changes, then accept one.</p>
             <p className="mock-badge">SIMULATION · No real bookings or cancellations</p>
-            <p className="section-caption">Plans are checked for timing, linked items, fixed items and budget. They are not checked for traveler requirements or booking policies. Times are local to the destination.</p>
+            <p className="section-caption">Plans are checked for timing, linked items, fixed items and budget. They are not checked for traveler requirements or booking policies; for those checks, choose Check my trip. Times are local to the destination.</p>
         </div>
         {(<div className="alert error" role="alert">{error}</div>) if error else None}
         {(<div className="alert success" role="status">{message}</div>) if message else None}
-        {(<div className="card empty-state"><h3>No itinerary items yet</h3><p>Add a dated activity, meal, stay or transport item in Itinerary. Or try the flight-delay walkthrough in the sidebar.</p></div>) if len(available) == 0 else None}
+        {(<div className="card empty-state"><h3>No itinerary items yet</h3><p>Add a dated activity, meal, stay or transport item in Itinerary. Or try Walk through a flight delay.</p></div>) if len(available) == 0 else None}
         <div className="replan-disruption">
             <section className="card"><p className="eyebrow">STEP 1</p><h3>Report a disruption</h3>
                 <form onSubmit={generate}>

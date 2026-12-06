@@ -55,7 +55,17 @@ const shots = process.env.TRAVEL_MAP_SCREENSHOTS;
 
     await page.goto(appUrl);
     await page.getByRole('button', {name: /Replan train cancellation regression/}).click();
-    await page.getByRole('button', {name: 'Replan', exact: true}).click();
+    // Replan is no longer a tab; it is the "Something happened" start inside Backup plans.
+    assert.equal(await page.getByRole('button', {name: 'Replan', exact: true}).count(), 0);
+    await page.getByRole('button', {name: 'Backup plans', exact: true}).click();
+    await page.getByRole('heading', {name: 'Alternatives for your trip'}).waitFor();
+    const reportMode = page.getByRole('button', {name: /Something happened/});
+    const checkMode = page.getByRole('button', {name: /Check my trip/});
+    assert.equal(await checkMode.getAttribute('aria-pressed'), 'true');
+    await reportMode.click();
+    await page.getByRole('heading', {name: 'Something happened', exact: true}).waitFor();
+    assert.equal(await reportMode.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('heading', {name: 'Alternatives for your trip'}).count(), 0);
     await page.locator('#disrupted-item').selectOption(outbound);
     await page.locator('#disruption-type').selectOption('interrupted');
     await page.getByRole('button', {name: /Generate replan options/}).click();
@@ -86,14 +96,24 @@ const shots = process.env.TRAVEL_MAP_SCREENSHOTS;
     await proposal.getByRole('button', {name: 'Accept revised plan'}).click();
     await page.getByText(/Revised mock plan applied/).waitFor();
 
-    // The accepted delay survives a reload with both local times updated.
+    // The accepted delay survives a reload with both local times updated, and the same start stays open.
     await page.reload();
+    await page.getByRole('heading', {name: 'Something happened', exact: true}).waitFor();
+    assert.equal(await page.getByRole('button', {name: /Something happened/}).getAttribute('aria-pressed'), 'true');
     const moved = (await api('list_items', {trip_id: trip.id})).find(i => i.id === outbound);
     assert.equal(moved.time, '08:30');
     assert.equal(moved.journey.arrival_time, '12:30');
     assert.equal(moved.journey.leg_id, 'origin:boston');
+
+    // A browser tab saved on the old Replan tab opens Backup plans at "Something happened".
+    await page.evaluate(id => sessionStorage.setItem('roam.workspace', JSON.stringify({trip_id: id, tab: 'replan'})), trip.id);
+    await page.reload();
+    await page.getByRole('heading', {name: 'Something happened', exact: true}).waitFor();
+    await page.getByRole('button', {name: /Check my trip/}).click();
+    await page.getByRole('heading', {name: 'Alternatives for your trip'}).waitFor();
+    assert.equal(await page.getByRole('heading', {name: 'Something happened', exact: true}).count(), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS: canceled train shows a specific blocker without mock transport, next step switches to delay, accepted delay persists');
+    console.log('PASS: Something happened in Backup plans: canceled train shows a specific blocker without mock transport, next step switches to delay, accepted delay persists, and old Replan tabs open the same start');
   } catch (error) {
     await screenshot('replan-journey-failure.png').catch(() => {});
     throw error;

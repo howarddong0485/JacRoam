@@ -22,7 +22,7 @@ Environment names are `EXPEDIA_API_KEY`, `EXPEDIA_SHARED_SECRET`, and `EXPEDIA_E
 ## Use the website
 
 1. Create a trip with future dates, a currency and optionally a budget. Add a hotel stay with a date and local time. The stay's cost should represent the whole original stay.
-2. Open **Backup plans** and find **Find hotel Plan B / C**, or open **Replan** and find **Replan a hotel disruption**.
+2. Open **Backup plans** and find **Find hotel Plan B / C**, or **Replan a hotel disruption** (the former **Replan** tab is now **Backup plans → Something happened**).
 3. Choose the stay, a check-out date within the trip, and a shortlist of Expedia property IDs for the destination. Numeric IDs come from the partner's Rapid property catalog/geography data; arbitrary hotel names or Expedia webpage URLs are not accepted. This first integration does not perform city-to-property discovery. The IDs shown as input placeholders are documentation examples, not a verified local shortlist.
 4. Enter guests for **one room** (`2` = two adults; `2-9,4` includes two children aged 9 and 4) and the traveler's point-of-sale country code.
 5. For replanning, report the hotel interruption or arrival delay. Click **Generate hotel options**. The server searches again for the resulting check-in date and computes drafts automatically. Review the proposed schedules and monetary totals.
