@@ -400,9 +400,9 @@ def replacement_blocker(state: any, item: any, event: any) -> any {
     detail = item.get('journey') or {};
     if detail.get('leg_id') {
         what = 'the ' + (detail.get('mode') or 'transport') + ' from ' + detail.get('from_city', '') + ' to ' + detail.get('to_city', '');
-        reason = 'No verified replacement is available for ' + what + '. Mock shuttles and taxis can\'t be assigned to an intercity leg or checked against the route.';
+        reason = 'No verified replacement is available for ' + what + '. Sample shuttles and taxis can\'t be assigned to an intercity leg or checked against the route.';
     } elif detail.get('stop_id') {
-        reason = 'No verified replacement is available for ' + item['title'] + ' in ' + detail.get('city', 'this city') + '. Mock backups can\'t confirm which city they are in.';
+        reason = 'No verified replacement is available for ' + item['title'] + ' in ' + detail.get('city', 'this city') + '. Sample backups can\'t confirm which city they are in.';
     } else {
         reason = item['title'] + ' isn\'t assigned to a city or transport leg, so no replacement can be checked against the route.';
     }
@@ -874,11 +874,19 @@ def decide(conn: any, trip_id: any, proposal_id: any, accept: any) -> dict[str, 
     }
     return {
         'status': 'accepted',
-        'message': 'Revised mock plan applied. No real bookings were made or canceled.'
+        'message': 'Revised plan applied. No real bookings were made or canceled.'
     };
 }
-def seed_demo(conn: any, owner: str) -> dict[str, any] {
+"""Create the Boston flight-delay demo. Its dates start on `start` (YYYY-MM-DD),
+so callers can keep the sample trip in the future instead of a fixed past date."""
+def seed_demo(conn: any, owner: str, start: str = '2026-11-01') -> dict[str, any] {
     trip_id = str(uuid4());
+    # Item rows below use a loop variable named date, so parse days through datetime.
+    shift = datetime.fromisoformat(start) - datetime.fromisoformat('2026-11-01');
+    def moved(value: str) -> str {
+        if not value { return value; }
+        return (datetime.fromisoformat(value[:10]) + shift).date().isoformat() + value[10:];
+    }
     conn.execute('BEGIN IMMEDIATE');
     try {
         conn.execute(
@@ -887,8 +895,8 @@ def seed_demo(conn: any, owner: str) -> dict[str, any] {
                 trip_id,
                 'Backup & replan demo',
                 'Boston',
-                '2026-11-01',
-                '2026-11-03',
+                moved('2026-11-01'),
+                moved('2026-11-03'),
                 'USD',
                 150000,
                 'Synthetic Boston trip for generating dinner and rain backups, then repairing a 180-minute flight delay. No real reservations.'
@@ -970,6 +978,7 @@ def seed_demo(conn: any, owner: str) -> dict[str, any] {
         ) in definitions {
             item_id = str(uuid4());
             ids.append(item_id);
+            (date, latest) = (moved(date), moved(latest));
             conn.execute(
                 'INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,0,0)',
                 (
@@ -979,9 +988,9 @@ def seed_demo(conn: any, owner: str) -> dict[str, any] {
                     category,
                     date,
                     time,
-                    'Mock Boston',
+                    'Boston',
                     '',
-                    'Synthetic demo item',
+                    'Sample item for the demo. Nothing is booked.',
                     cost
                 )
             );

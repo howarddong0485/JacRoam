@@ -656,7 +656,7 @@ def:pub create_planning_demo(workspace_key: str, scenario: str = "rain") -> dict
         for item in sample["items"] {
             if map_demo and item["id"] == "arrival" { item["title"] = "Chicago to Boston flight"; item["fixed"] = False; }
             conn.execute("INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (mapping[item["id"]], trip_id, item["title"], item["category"],
-                item["date"], item["time"], item["location"], "", "Synthetic sample", item["cost_cents"], int(item["done"]), int(item["paid"])));
+                item["date"], item["time"], item["location"], "", "Sample item for the demo. Nothing is booked.", item["cost_cents"], int(item["done"]), int(item["paid"])));
             conn.execute("INSERT INTO replan_rules VALUES (?,?,?,?)", (mapping[item["id"]], item["duration_minutes"], item["latest_start"], int(item["fixed"])));
         }
         for dependency in sample["dependencies"] {
@@ -916,7 +916,9 @@ def:pub replan_save_dependency(workspace_key: str, trip_id: str, prerequisite_id
 def:pub replan_demo(workspace_key: str) -> dict[str, any] {
     owner = _workspace_owner(workspace_key);
     conn = _connect();
-    try { return seed_demo(conn, owner); }
+    # Two weeks ahead, so the sample trip is always upcoming rather than a past trip.
+    start = (clock() + datetime.timedelta(days=14)).date().isoformat();
+    try { return seed_demo(conn, owner, start); }
     finally { conn.close(); }
 }
 def:pub propose_replan(workspace_key: str, trip_id: str, item_id: str, kind: str,
@@ -938,7 +940,7 @@ def:pub propose_replan(workspace_key: str, trip_id: str, item_id: str, kind: str
                     selection.explanation, "llm", warnings, blockers);
             } except Exception {
                 # Never return provider exception text, which may contain secrets or prompts.
-                warnings.append("LLM selection unavailable or invalid. Showing validated mock combinations instead.");
+                warnings.append("LLM selection unavailable or invalid. Showing validated sample combinations instead.");
             }
         }
         return store_proposals(conn, packet, options, None, "", "mock", warnings, blockers);

@@ -362,7 +362,7 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
                     if item.id in pins and street.current { manualCamera.current = True; street.current.setView([pins[item.id]["lat"], pins[item.id]["lon"]], 15); }
                 }}>
                 <span className="map-category-icon">{ "✈" if item.category == "transport" else "⌂" if item.category == "stay" else "♧" if item.category == "activity" else "♨"}</span>
-                <span><strong>{item.title}</strong><small>{itinerarySchedule(item.date, item.time)}</small><small>{item.location}</small>
+                <span><strong>{item.title}</strong><small>{itinerarySchedule(item.date, item.time)}</small><small>{item.location if not item.location.startswith("fixture:") else "Sample location"}</small>
                     {(<small className="map-pin-needed">{ "Choose a location ↗" if data.get("lookups", {}).get(item.id, {}).get("status") == "needs_confirmation" else "Locate on map ↗"}</small>) if item.id not in pins and item.category != "transport" and item.id not in overview["changed"] else None}
                     {(<small className="map-track-saved">Recorded flight track saved ✓</small>) if savedTracks.get(item.id, {}).get("track") else None}</span>
             </button> for item in filteredItems]}
@@ -530,7 +530,7 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
                 </div>) if activeKind == "city" and popupTab == "plan" else None}
                 {(<div className="map-popup-stack">
                     <p>{itinerarySchedule(selectedItem.date, selectedItem.time)}</p>
-                    {(<p><strong>{selectedItem.location}</strong></p>) if selectedItem.location else None}
+                    {(<p><strong>{selectedItem.location if not selectedItem.location.startswith("fixture:") else "Sample location"}</strong></p>) if selectedItem.location else None}
                     <p>{selectedItem.notes or "No extra notes for this stop."}</p>
                     <p>{"Cost not estimated yet" if activeId in overview["unknown_prices"] else moneyLabel(selectedItem.cost_cents, planned.currency if selectedDraft else trip.currency) + " · estimated cost"}</p>
                     <button type="button" className="map-primary" onClick={lambda { jumpTo(activeId); }}>{"Review this draft" if selectedDraft else "Show in itinerary"}</button>

@@ -4,7 +4,7 @@ import os;
 import json;
 import sqlite3;
 import tempfile;
-import from datetime { datetime, timezone }
+import from datetime { datetime, timedelta, timezone }
 import from unittest.mock { Mock, patch }
 import from jaclang.testing.testing { JacTestClient }
 import tools.alternatives.liteapi as lite;
@@ -23,12 +23,14 @@ test "free-provider endpoints compute previews with no itinerary writes" {
                 trip_id = client.post("/function/replan_demo", json={"workspace_key":TEST_WORKSPACE}).data["result"]["trip_id"];
                 before = client.post("/function/replan_state", json={"workspace_key":TEST_WORKSPACE, "trip_id": trip_id}).data["result"];
                 hotel = next(i for i in before["items"] if i["category"] == "stay");
-                # The synthetic demo has fixed November 2026 dates. Freeze only
-                # the provider clock so this offline test does not age out.
-                provider_clock = Mock(now=Mock(return_value=datetime(2026, 11, 1, tzinfo=timezone.utc)));
+                # The demo starts two weeks after today. Freeze only the provider
+                # clock at its first day so this offline test does not age out.
+                stay_day = datetime.fromisoformat(hotel["date"]).replace(tzinfo=timezone.utc);
+                checkout = (stay_day + timedelta(days=2)).date().isoformat();
+                provider_clock = Mock(now=Mock(return_value=stay_day));
                 with patch.object(lite, "datetime", provider_clock), patch.object(lite, "request", return_value=rates_fixture()) {
                     response = client.post("/function/preview_liteapi_hotels", json={"workspace_key":TEST_WORKSPACE, "trip_id": trip_id, "item_id": hotel["id"],
-                        "checkout": "2026-11-03", "city": "Boston", "destination_country": "US", "occupancy": "2", "nationality": "US",
+                        "checkout": checkout, "city": "Boston", "destination_country": "US", "occupancy": "2", "nationality": "US",
                         "mode": "backup", "kind": "interrupted", "delay_minutes": 0});
                     assert response.ok, str(response);
                     assert response.data["result"]["proposals"][0]["offer"]["cost_cents"] == 12234;

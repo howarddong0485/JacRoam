@@ -1,26 +1,26 @@
 """Small synthetic inventory. Prices use Roam's existing two-decimal convention.
-These are flexible mock alternatives, not verified provider availability.
+These are flexible simulated alternatives with realistic sample names, not verified provider availability.
 """
 glob CATALOG = {
         "transport": [
-            ("shuttle", "Mock shuttle", 2500, 45, 0),
-            ("taxi", "Mock taxi", 5500, 25, 0),
-            ("transfer", "Mock later transfer", 1500, 60, 30)
+            ("shuttle", "Airport shuttle", 2500, 45, 0),
+            ("taxi", "Taxi", 5500, 25, 0),
+            ("transfer", "Later private transfer", 1500, 60, 30)
         ],
         "stay": [
-            ("hotel", "Mock flexible check-in hotel", 12000, 30, 0),
-            ("guesthouse", "Mock guesthouse", 8000, 30, 30),
-            ("central-hotel", "Mock central hotel", 16000, 20, 0)
+            ("hotel", "Flexible check-in hotel", 12000, 30, 0),
+            ("guesthouse", "Guesthouse", 8000, 30, 30),
+            ("central-hotel", "Central hotel", 16000, 20, 0)
         ],
         "food": [
-            ("cafe", "Mock late-hours cafe", 1800, 45, 0),
-            ("dinner", "Mock later dinner", 3500, 60, 30),
-            ("takeaway", "Mock takeaway", 1200, 20, 0)
+            ("cafe", "Late-hours cafe", 1800, 45, 0),
+            ("dinner", "Later dinner", 3500, 60, 30),
+            ("takeaway", "Takeaway dinner", 1200, 20, 0)
         ],
         "activity": [
-            ("museum", "Mock indoor museum", 1800, 60, 0),
-            ("gallery", "Mock indoor gallery", 1000, 45, 30),
-            ("walk", "Mock self-guided walk", 0, 30, 0)
+            ("museum", "Indoor museum", 1800, 60, 0),
+            ("gallery", "Indoor gallery", 1000, 45, 30),
+            ("walk", "Self-guided walk", 0, 30, 0)
         ]
 };
 def backups_for(item: dict[str, any]) -> list[dict[str, any]] {

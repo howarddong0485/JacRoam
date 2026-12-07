@@ -63,7 +63,7 @@ def:pub ItineraryPlaces(places: list[ItemView], place: ItemView | None, destinat
             </div>
             <div className="place-detail" aria-live="polite">
                 <h3>{title}</h3>
-                <p>{address if hasMapAddress else "Sample stop without a map address"}</p>
+                <p>{address if hasMapAddress else "Sample stop. It has no street address to show on the map."}</p>
                 <div className="place-actions">
                     <button type="button" className="itinerary-chip" disabled={disabled}
                         onClick={lambda { focusItineraryControl("itinerary-stop-" + activeId); }}>Show in itinerary</button>

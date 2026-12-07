@@ -56,7 +56,7 @@ def prepare(trip: dict[str, any], items: list[dict[str, any]], item_id: str, tri
     }
     if result.options {
         result.status = "needs_validation";
-        result.message = "Mock suggestions only. Not validated, reserved or applied to your itinerary.";
+        result.message = "Sample suggestions only. Not validated, reserved or applied to your itinerary.";
     }
     return result;
 }

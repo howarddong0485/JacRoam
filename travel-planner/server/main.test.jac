@@ -100,6 +100,25 @@ test "independent server sessions preserve data and itinerary ordering" {
 # Direct service tests use temporary SQLite databases and no external providers.
 
 # These exercise the same public functions used by the web app, without HTTP auth storage.
+test "sample demos start in the future and show sample names instead of placeholders" {
+    with tempfile.TemporaryDirectory() as directory {
+        os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
+        today = clock().date().isoformat();
+        trip = replan_demo(TEST_WORKSPACE)["trip_id"];
+        state = replan_state(TEST_WORKSPACE, trip);
+        assert all(item["date"] > today for item in state["items"]), "the flight-delay demo must be an upcoming trip";
+        flight = [i for i in state["items"] if i["title"] == "Flight arrival"][0];
+        rules = [i for i in state["items"] if i["latest_start"]];
+        assert rules and all(i["latest_start"][:10] >= i["date"] for i in rules), "latest starts move with their items";
+        result = propose_replan(TEST_WORKSPACE, trip, flight["id"], "delayed", 180);
+        shown = [c["after"]["title"] for p in result["proposals"] for c in p["changes"]] + [i["location"] + " " + i["notes"] for i in state["items"]];
+        assert result["proposals"] and not any("Mock" in text or "Synthetic" in text or "fixture:" in text for text in shown), str(shown);
+        assert "Takeaway dinner" in shown;
+        rain = create_planning_demo(TEST_WORKSPACE, "rain")["trip_id"];
+        assert not any("Synthetic" in item["notes"] for item in replan_state(TEST_WORKSPACE, rain)["items"]);
+    }
+}
+
 test "delay combines backups and acceptance preserves fixed items and boundaries" {
     with tempfile.TemporaryDirectory() as directory {
         os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
@@ -171,7 +190,7 @@ test "fixed conflicts, cycles, invalid inputs and unknown timestamps are rejecte
         trip = replan_demo(TEST_WORKSPACE)["trip_id"]; state = replan_state(TEST_WORKSPACE, trip);
         disrupted = [i for i in state["items"] if i["title"] == "Flight arrival"][0];
         car = [i for i in state["items"] if i["title"] == "Rental-car pickup"][0];
-        replan_save_rules(TEST_WORKSPACE, trip, car["id"], 30, "2026-11-01T17:00", True);
+        replan_save_rules(TEST_WORKSPACE, trip, car["id"], 30, car["date"] + "T17:00", True);
         conflict = propose_replan(TEST_WORKSPACE, trip, disrupted["id"], "delayed", 180);
         assert conflict["proposals"] == [];
         assert "is fixed or completed" in conflict["warnings"][0];
@@ -241,9 +260,9 @@ test "budget violations and independent fixed timing boundaries block repairs" {
         try { conn.execute("UPDATE trips SET budget_cents=150000 WHERE id=?", (trip,)); conn.commit(); }
         finally { conn.close(); }
         # This item has no dependency edge: full-trip validation must still catch the overlap.
-        boundary = save_item(TEST_WORKSPACE, trip, "Independent fixed show", "activity", "2026-11-01", "20:00");
-        replan_save_rules(TEST_WORKSPACE, trip, boundary.id, 60, "2026-11-01T20:00", True);
         flight = [i for i in state["items"] if i["title"] == "Flight arrival"][0];
+        boundary = save_item(TEST_WORKSPACE, trip, "Independent fixed show", "activity", flight["date"], "20:00");
+        replan_save_rules(TEST_WORKSPACE, trip, boundary.id, 60, flight["date"] + "T20:00", True);
         revised = propose_replan(TEST_WORKSPACE, trip, flight["id"], "delayed", 180);
         for proposal in revised["proposals"] {
             assert boundary.id not in [c["item_id"] for c in proposal["changes"]];
