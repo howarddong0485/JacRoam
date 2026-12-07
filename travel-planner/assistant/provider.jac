@@ -143,7 +143,21 @@ def preference_instructions(context: dict[str, any]) -> str {
         "balanced": "Balanced: aim for 2–3 main activities per full day, regular meal/rest breaks and some flexible time.",
         "relax": "Relax: aim for 1–2 main activities per full day, later starts, short travel distances and generous rest/free time."};
     pet = "Pet-friendly is ON: plan for a traveler accompanied by a pet. Choose pet-friendly stays, dining and activities, include pet breaks, and account for possible pet fees. Never assume a venue permits pets. Cite pet policies when researching; flag species/size restrictions and unverified access. Do not include a known no-pets venue unless providing a separate pet-care arrangement explicitly requested by the traveler. State a provisional species/size assumption when missing, and ask only if essential to proceed. Research representative relevant policies within the search budget, not every venue. Mark remaining policies as unverified and needing traveler confirmation, never as pet-approved." if preferences.get("pet_friendly", False) else "Pet-friendly is OFF: there is no additional pet-friendly requirement from this toggle. Still honor any pet requirements explicitly recorded in traveler facts or the conversation.";
-    return "\nSaved trip preferences: " + pet + " " + guidance.get(pace, guidance["balanced"]) + " Count major sightseeing/activity stops, not meals, lodging check-in or transfer entries. Scale activity counts down for arrival/departure days, short stays, or hard constraints. These counts are pacing targets, not permission to break time or budget limits. Apply these preferences to initial plans, backups and replanning; preserve locked arrangements. Explain material conflicts rather than silently ignoring preferences.";
+    return "\nSaved trip preferences: " + pet + " " + guidance.get(pace, guidance["balanced"]) + style_instructions(preferences.get("travel_style", {})) + " Count major sightseeing/activity stops, not meals, lodging check-in or transfer entries. Scale activity counts down for arrival/departure days, short stays, or hard constraints. These counts are pacing targets, not permission to break time or budget limits. Apply these preferences to initial plans, backups and replanning; preserve locked arrangements. Explain material conflicts rather than silently ignoring preferences.";
+}
+
+"""Travel-style answers from trip setup, as one sentence; empty when the traveler skipped them."""
+def style_instructions(style: dict[str, any]) -> str {
+    if not style.get("answered", False) { return ""; }
+    parts: list[str] = [];
+    who = {"solo": "a solo traveler", "couple": "a couple", "family": "a family", "group": "a group of friends"};
+    if style.get("travelers", "") in who { parts.append("Travelers: " + who[style["travelers"]] + "."); }
+    if style.get("children", False) { parts.append("Children are coming: favor kid-friendly stops, shorter walks and earlier evenings."); }
+    if style.get("step_free", False) { parts.append("Step-free access is needed: prefer venues and routes with confirmed step-free access and flag unverified access."); }
+    budget = {"budget": "Budget style: keep costs low and favor free or inexpensive options.",
+        "midrange": "Budget style: mid-range.", "comfort": "Budget style: comfort; convenience and quality matter more than the lowest price."};
+    if style.get("budget_style", "") in budget { parts.append(budget[style["budget_style"]]); }
+    return (" " + " ".join(parts)) if parts else "";
 }
 
 def journey_instructions -> str {

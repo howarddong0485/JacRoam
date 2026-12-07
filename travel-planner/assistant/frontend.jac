@@ -236,7 +236,7 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
     </aside>
 }
 
-def:pub AIPlanner(data: dict[str, any], currency: str, onCompose: any, onReview: any, onPrices: any, onConnections: any, onPreferences: any, busy: bool) -> JsxElement {
+def:pub AIPlanner(data: dict[str, any], currency: str, onCompose: any, onReview: any, onPrices: any, onConnections: any, onPreferences: any, busy: bool, onSetup: any = None) -> JsxElement {
     browser: any = window;
     has acknowledged: dict[str, bool] = {}, prices: dict[str, str] = {}, priceErrors: dict[str, str] = {},
         connectionErrors: dict[str, str] = {},
@@ -293,7 +293,8 @@ def:pub AIPlanner(data: dict[str, any], currency: str, onCompose: any, onReview:
                         onClick={lambda { onPreferences(preferences["pet_friendly"], pace); }}>{"Intense" if pace == "intense" else "Balanced" if pace == "balanced" else "Relax"}</button>
                     for pace in ["intense", "balanced", "relax"]
                 ]}</div><small>{"Fuller days with 4–6 main activities" if preferences["pace"] == "intense" else "1–2 main activities with plenty of free time" if preferences["pace"] == "relax" else "2–3 main activities with time to unwind"}</small></fieldset>
-                <p className="preference-note">Saved for this trip and used in every AI draft.</p>
+                <p className="preference-note">Saved for this trip and used in every AI draft.
+                    {(<button type="button" className="text-button" disabled={busy} onClick={lambda { onSetup(); }}>Edit travel style</button>) if onSetup else None}</p>
             </div>
             <p className="ai-panel-pointer">Ask the assistant panel to plan your trip, find alternatives or fix a change. Its drafts appear below for you to review.</p>
         </div>

@@ -33,6 +33,7 @@ import assistant.workflow as ai_workflow;
 import assistant.provider as ai_provider;
 import assistant.map_actions as ai_maps;
 import assistant.preferences as ai_preferences;
+import assistant.setup as ai_setup;
 import journey.model as journey_model;
 import from policy.agent { PolicyRequest, extract_policy }
 import from schema.common { to_plain, Origin, valid_zone }
@@ -118,6 +119,33 @@ def:pub locate_journey_city(workspace_key: str, trip_id: str, city: str, lat: an
     } except Exception { conn.rollback(); raise; }
     finally { conn.close(); }
     return journey_state(workspace_key, trip_id);
+}
+
+"""The trip's travel-style answers (answered=False when none are saved) with its current pace and pet-friendly setting."""
+def:pub trip_setup(workspace_key: str, trip_id: str) -> dict[str, any] {
+    conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
+    try {
+        row = conn.execute("SELECT version FROM trip_versions WHERE trip_id=?", (trip_id,)).fetchone();
+        return {**ai_setup.read(conn, trip_id), "preferences": ai_preferences.read(conn, trip_id), "trip_version": row["version"] if row else 0};
+    }
+    finally { conn.close(); }
+}
+
+"""Save the travel-style answers and the matching pace and pet-friendly preferences."""
+def:pub save_trip_setup(workspace_key: str, trip_id: str, pace: str, travelers: str, children: any, pets: any,
+    step_free: any, budget_style: str, expected_version: any) -> dict[str, any] {
+    conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
+    try {
+        answers = ai_setup.clean(travelers, children, pets, step_free, budget_style);
+        # One transaction checks the version the form loaded with and writes both the preferences and the
+        # answers, so a change made elsewhere since then (or a concurrent save) is refused, not overwritten.
+        conn.execute("BEGIN IMMEDIATE");
+        ai_preferences.save(conn, trip_id, pets, pace, expected_version, True);
+        ai_setup.save(conn, trip_id, answers);
+        conn.commit();
+        return ai_setup.read(conn, trip_id);
+    } except Exception { conn.rollback(); raise; }
+    finally { conn.close(); }
 }
 
 def:pub assistant_save_preferences(workspace_key: str, trip_id: str, pet_friendly: any, pace: str, expected_version: any) -> dict[str, any] {
@@ -511,6 +539,7 @@ def:pub planning_state(workspace_key: str, trip_id: str) -> dict[str, any] {
     try {
         conn.execute("BEGIN");
         result = public_context(build_context(snapshot(conn, trip_id), read_facts(conn, trip_id), clock(), ai_preferences.stored(conn, trip_id)));
+        result["setup"] = ai_setup.read(conn, trip_id);
         result["review_statuses"] = {};
         for row in conn.execute("SELECT id,status,payload FROM replan_proposals WHERE trip_id=? ORDER BY rowid DESC LIMIT 100", (trip_id,)) {
             proposal = json.loads(row["payload"]);

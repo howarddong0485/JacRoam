@@ -840,3 +840,23 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 @media (max-width: 540px) {
   .with-assistant .trip-actions-launch { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
+/* Travel-style questions shown after a trip is created. */
+.trip-setup { background: white; border: 1px solid var(--line); border-left: 4px solid var(--highlight, var(--accent)); border-radius: 12px; padding: 22px 24px; margin-bottom: 24px; }
+.trip-setup h2 { font-size: 20px; }
+.trip-setup h2:focus { outline: none; }
+.trip-setup-head p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.trip-setup fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+.trip-setup legend { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.setup-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.setup-chips button { display: grid; gap: 2px; text-align: left; min-width: 110px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13px; }
+.setup-chips button small { font-size: 11px; color: var(--muted); }
+.setup-chips button:hover { border-color: var(--accent); }
+.setup-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: white; }
+.setup-chips button[aria-pressed="true"] small { color: #dfe8f2; }
+.setup-toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; }
+.setup-toggle { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--text); }
+.setup-toggle input { width: 16px; height: 16px; }
+.trip-setup-actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.trip-setup-actions .primary { width: auto; margin: 0; min-width: 160px; }
+.trip-setup-actions .text-button { font-size: 13px; }
+.preference-note .text-button { margin-left: 6px; font-size: 12px; }
