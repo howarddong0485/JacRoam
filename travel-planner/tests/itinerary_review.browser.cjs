@@ -228,6 +228,8 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     }
     await page.waitForFunction(id => document.activeElement.id === 'itinerary-actions-' + id, activity.id);
 
+    // The rest runs at the starting desktop size, where the trip list is in the sidebar.
+    await page.setViewportSize({width: 1440, height: 1000});
     const unresolved = await api('create_planning_demo', {});
     trips.push(unresolved.trip_id);
     const unresolvedTrip = (await api('list_trips', {})).find(trip => trip.id === unresolved.trip_id);

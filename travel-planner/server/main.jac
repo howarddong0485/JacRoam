@@ -27,7 +27,7 @@ import from planning.alerts { alert_cards }
 import from planning.context { CONTEXT_VERSION, install_context_schema, read_facts, check_payload, build_context, public_context }
 import from planning.engine { at_time, generate_plans, VALIDATION_VERSION }
 import from planning.fixtures { sample_state }
-import from itinerary.place_data { read_place_details, write_place_details }
+import from itinerary.place_data { read_place_details, write_place_details, place_photos }
 import from itinerary.map_data { install_map_schema, save_map_route, map_points, current_map_plans }
 import assistant.workflow as ai_workflow;
 import assistant.provider as ai_provider;
@@ -488,6 +488,13 @@ def _connect -> sqlite3.Connection {
 def:pub get_place_details(workspace_key: str, trip_id: str, item_id: str) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
     try { conn.execute("BEGIN"); return read_place_details(conn, trip_id, item_id); }
+    finally { conn.close(); }
+}
+
+"""Photos travelers saved through Place details, for thumbnails on itinerary cards and map stops."""
+def:pub trip_place_photos(workspace_key: str, trip_id: str) -> dict[str, any] {
+    conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
+    try { return place_photos(conn, trip_id); }
     finally { conn.close(); }
 }
 
