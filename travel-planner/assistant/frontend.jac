@@ -43,8 +43,16 @@ def richText(blocks: any, parts: any, text: str) -> any {
         for (index, block) in enumerate(blocks)];
 }
 
+# One set of quick requests, offered in the assistant panel only.
+glob QUICK_REQUESTS: list[list[str]] = [
+    ["plan", "Plan my trip", "Build an itinerary for my trip using my saved preferences. Keep my existing arrangements and stay within my budget."],
+    ["backup", "Find alternatives", "Prepare two different backup plans for the vulnerable parts of my itinerary. Explain when I would use each one."],
+    ["replan", "Something changed", "My plans changed: "],
+    ["edit", "Edit trip details", "Change my trip details: "]];
+
 def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int = 0,
-    compose: int = 0, composeMode: str = "ask", composeText: str = "", externalBusy: bool = False, onKeyChange: any = None) -> JsxElement {
+    compose: int = 0, composeMode: str = "ask", composeText: str = "", externalBusy: bool = False, onKeyChange: any = None,
+    onAddPlace: any = None, onBackupPlace: any = None) -> JsxElement {
     browser: any = window;
     has data: dict[str, any] = {}, text: str = "", mode: str = "ask", search: bool = True,
         apiKey: str = "", keyInput: str = "", keyError: str = "",
@@ -163,6 +171,19 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
                     <p className="message-author">{"YOU" if message["role"] == "user" else "JACROAM ASSISTANT"}
                         <span>{message.get("mode", "ask")}</span></p>
                     <div className={"message-text" + (" message-rich" if len(message.get("blocks", [])) > 0 else "")}>{richText(message.get("blocks", []), message.get("segments", []), message["text"])}</div>
+                    {(<div className="chat-places" aria-label="Suggested places">{[
+                        <div className="chat-place" key={place["name"]}>
+                            <div><strong>{place["name"]}</strong>{(<small>{place["detail"]}</small>) if place["detail"] else None}</div>
+                            {(<p className="chat-place-facts">{(<span>{"Opens " + place["hours"]}</span>) if place["hours"] else None}
+                                {(<span>{place["price"]}</span>) if place["price"] else None}</p>) if place["hours"] or place["price"] else None}
+                            <div className="chat-place-actions">
+                                <button type="button" className="secondary" disabled={busy or externalBusy} onClick={lambda { onAddPlace(place); }}
+                                    aria-label={"Add " + place["name"] + " to the itinerary"}>＋ Add to itinerary</button>
+                                <button type="button" className="text-button" disabled={busy or externalBusy} onClick={lambda { onBackupPlace(place); }}
+                                    aria-label={"Use " + place["name"] + " as a backup"}>Use as backup…</button>
+                                {(<a href={place["url"]} target="_blank" rel="noopener noreferrer nofollow">Source ↗</a>) if place["url"].startswith("https://") else None}
+                            </div>
+                        </div> for place in message.get("places", [])]}</div>) if onAddPlace and len(message.get("places", [])) > 0 else None}
                     {[<div className="map-saved-flight" key={str(actionIndex)}><strong>{action["title"]}</strong>
                         {(<p role="status">Location / track saved to this trip.</p>) if action.get("confirmed", False) else
                             <div>{[<button type="button" className="map-list-row" disabled={busy or externalBusy or message.get("stale", False)} key={str(choiceIndex)}
@@ -188,6 +209,11 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
         </div>
         <div className="chat-composer">
             {(<p className="chat-error" role="alert">{failure}</p>) if failure else None}
+            {(<div className="chat-quick" role="group" aria-label="Quick requests">{[
+                <button type="button" key={request[0]} disabled={busy} onClick={lambda {
+                    mode = request[0]; text = request[2];
+                    field: any = document.getElementById("ai-message"); if field { field.focus(); }
+                }}>{request[1]}</button> for request in QUICK_REQUESTS]}</div>) if not text.strip() else None}
             <form onSubmit={send}>
                 <label className="sr-only" htmlFor="ai-mode">What would you like to do?</label>
                 <select id="ai-mode" value={mode} disabled={busy} onChange={lambda (e: ChangeEvent) { mode = e.target.value; }}>
@@ -270,12 +296,7 @@ def:pub AIPlanner(data: dict[str, any], currency: str, onCompose: any, onReview:
                 <p className="preference-note">Saved for this trip and used in every AI draft.
                     {(<button type="button" className="text-button" disabled={busy} onClick={lambda { onSetup(); }}>Edit travel style</button>) if onSetup else None}</p>
             </div>
-            <div className="ai-quick-actions">
-                <button type="button" disabled={busy} onClick={lambda { onCompose("plan", "Build an itinerary for my trip using my saved preferences. Keep my existing arrangements and stay within my budget."); }}><span>◎</span><strong>Plan my trip</strong><small>Draft a full itinerary</small></button>
-                <button type="button" disabled={busy} onClick={lambda { onCompose("backup", "Prepare two different backup plans for the vulnerable parts of my itinerary. Explain when I would use each one."); }}><span>⇄</span><strong>Find alternatives</strong><small>Backups for parts that could go wrong</small></button>
-                <button type="button" disabled={busy} onClick={lambda { onCompose("replan", "My plans changed: "); }}><span>↗</span><strong>Something changed</strong><small>Fix the plans a disruption affects</small></button>
-            </div>
-            <button type="button" className="text-button" disabled={busy} onClick={lambda { onCompose("edit", "Change my trip details: "); }}>Change dates, destination, budget or other trip details ↗</button>
+            <p className="ai-panel-pointer">Ask the assistant panel to plan your trip, find alternatives or fix a change. Its drafts appear below for you to review.</p>
         </div>
         <div className="section-heading ai-draft-heading"><div><h2>Drafts to review</h2></div><span className="count-pill">{str(len(pending)) + " to review"}</span></div>
         {(<div className="card ai-drafts-empty"><span>✦</span><h3>No drafts yet</h3><p>Choose a task above or send a request in the assistant panel. Drafts appear here.</p></div>) if not pending else None}

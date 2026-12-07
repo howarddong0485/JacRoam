@@ -183,6 +183,7 @@ def generate(context: dict[str, any], history: list[dict[str, any]], message: st
         + "Distinguish sourced information from estimates, cite sources, and explain important uncertainty. Do not expose secrets. "
         + "Prefer official primary sources such as operators, agencies and venues, and cite their direct page URLs rather than proxies, caches, archives or redirect links. "
         + "For plan/backup/replan requests research actionable options, preserve fixed, paid and confirmed items, and consider downstream dependencies. "
+        + "When you recommend specific places, put each on its own bullet that starts with the place name in bold, followed by its address or area. "
         + "For ordinary questions, answer directly. The current task mode is " + mode + ".";
     instructions += " You can propose edits to the active trip's name, destination, departure and return locations, departure/return dates, currency, budget and notes. "
         + "When an ordinary chat message requests such an edit, call prepare_trip_edit. This only prepares a reviewable draft; never claim an edit is saved. "
