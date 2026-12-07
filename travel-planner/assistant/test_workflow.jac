@@ -529,20 +529,27 @@ test "trip setup answers validate, save pace and pets, and reach the assistant p
         id = trip(); check = unittest.TestCase();
         assert service.trip_setup(TEST_WORKSPACE, id)["answered"] == False;
         for (pace, who, kids, budget) in [("slow", "family", True, ""), ("relax", "crowd", True, ""), ("relax", "family", "yes", ""), ("relax", "family", True, "lavish")] {
-            with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, pace, who, kids, False, False, budget); }
+            with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, pace, who, kids, False, False, budget, service.trip_setup(TEST_WORKSPACE, id)["trip_version"]); }
         }
         assert service.trip_setup(TEST_WORKSPACE, id)["answered"] == False;
         assert service.assistant_state(TEST_WORKSPACE, id)["preferences"] == {"pet_friendly": False, "pace": "balanced"};
-        before = service.assistant_state(TEST_WORKSPACE, id)["trip_version"];
-        saved = service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget");
+        before = service.trip_setup(TEST_WORKSPACE, id)["trip_version"];
+        assert before == service.assistant_state(TEST_WORKSPACE, id)["trip_version"];
+        saved = service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget", before);
         assert saved == {"answered": True, "travelers": "family", "children": True, "pets": True, "step_free": True, "budget_style": "budget"};
         state = service.assistant_state(TEST_WORKSPACE, id);
         assert state["preferences"] == {"pet_friendly": True, "pace": "relax"} and state["trip_version"] > before;
         assert service.planning_state(TEST_WORKSPACE, id)["setup"]["travelers"] == "family";
         assert service.trip_setup(TEST_WORKSPACE, id)["preferences"] == {"pet_friendly": True, "pace": "relax"};
         # Saving the same answers again changes nothing.
-        service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget");
+        service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget", state["trip_version"]);
         assert service.assistant_state(TEST_WORKSPACE, id)["trip_version"] == state["trip_version"];
+        # A form opened before a pace change elsewhere can't overwrite it.
+        stale = state["trip_version"];
+        service.assistant_save_preferences(TEST_WORKSPACE, id, True, "intense", stale);
+        with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, "relax", "couple", False, True, False, "", stale); }
+        assert service.trip_setup(TEST_WORKSPACE, id)["preferences"]["pace"] == "intense" and service.trip_setup(TEST_WORKSPACE, id)["travelers"] == "family";
+        state = service.assistant_state(TEST_WORKSPACE, id);
         with patch.object(provider, "generate", return_value={"answer": "Ready", "plans": [], "sources": []}) as model {
             service.assistant_chat(TEST_WORKSPACE, id, "Plan my trip", "plan", False, str(uuid4()));
             context = model.call_args[0][0];

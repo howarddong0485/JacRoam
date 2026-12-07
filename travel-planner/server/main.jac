@@ -123,19 +123,21 @@ def:pub locate_journey_city(workspace_key: str, trip_id: str, city: str, lat: an
 """The trip's travel-style answers (answered=False when none are saved) with its current pace and pet-friendly setting."""
 def:pub trip_setup(workspace_key: str, trip_id: str) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
-    try { return {**ai_setup.read(conn, trip_id), "preferences": ai_preferences.read(conn, trip_id)}; }
+    try {
+        row = conn.execute("SELECT version FROM trip_versions WHERE trip_id=?", (trip_id,)).fetchone();
+        return {**ai_setup.read(conn, trip_id), "preferences": ai_preferences.read(conn, trip_id), "trip_version": row["version"] if row else 0};
+    }
     finally { conn.close(); }
 }
 
 """Save the travel-style answers and the matching pace and pet-friendly preferences."""
 def:pub save_trip_setup(workspace_key: str, trip_id: str, pace: str, travelers: str, children: any, pets: any,
-    step_free: any, budget_style: str) -> dict[str, any] {
+    step_free: any, budget_style: str, expected_version: any) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
     try {
         answers = ai_setup.clean(travelers, children, pets, step_free, budget_style);
-        row = conn.execute("SELECT version FROM trip_versions WHERE trip_id=?", (trip_id,)).fetchone();
-        if row is None { raise ValueError("Trip no longer exists."); }
-        ai_preferences.save(conn, trip_id, pets, pace, row["version"]);
+        # The version the form loaded with: a pace or pet change made elsewhere since then is not overwritten.
+        ai_preferences.save(conn, trip_id, pets, pace, expected_version);
         conn.execute("BEGIN IMMEDIATE");
         ai_setup.save(conn, trip_id, answers);
         conn.commit();

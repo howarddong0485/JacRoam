@@ -8,19 +8,20 @@ glob BUDGETS: list[tuple[str, str]] = [("budget", "Budget"), ("midrange", "Mid-r
 
 def:pub TripSetup(trip_id: str, trip_name: str, onDone: any) -> JsxElement {
     has answers: dict[str, any] = {"pace": "balanced", "travelers": "", "children": False, "pets": False, "step_free": False, "budget_style": ""},
-        failure: str = "", busy: bool = False, loaded: bool = False;
-    async can with [trip_id] entry {
+        failure: str = "", busy: bool = False, loaded: bool = False, version: int = 0;
+    async def load(message: str) -> None {
         loaded = False; failure = "";
         try {
             saved = await trip_setup(workspace_key=await workspaceKey(), trip_id=trip_id);
             # Start from the trip's saved pace and pet setting, so saving never resets them to defaults.
             answers = {"pace": saved["preferences"]["pace"], "travelers": saved["travelers"], "children": saved["children"],
                 "pets": saved["preferences"]["pet_friendly"], "step_free": saved["step_free"], "budget_style": saved["budget_style"]};
-            loaded = True;
+            version = saved["trip_version"]; loaded = True; failure = message;
         } except Exception { failure = "Could not load your saved preferences."; }
         # Move focus to the questions once they are on screen so keyboard and screen-reader users land on them.
         window.requestAnimationFrame(lambda { heading: any = document.getElementById("trip-setup-title"); if heading { heading.focus(); } });
     }
+    async can with [trip_id] entry { await load(""); }
     def pick(key: str, value: any) -> None {
         fresh = {**answers}; fresh[key] = value; answers = fresh;
     }
@@ -30,9 +31,14 @@ def:pub TripSetup(trip_id: str, trip_name: str, onDone: any) -> JsxElement {
         try {
             await save_trip_setup(workspace_key=await workspaceKey(), trip_id=trip_id, pace=answers["pace"],
                 travelers=answers["travelers"], children=answers["children"], pets=answers["pets"],
-                step_free=answers["step_free"], budget_style=answers["budget_style"]);
+                step_free=answers["step_free"], budget_style=answers["budget_style"], expected_version=version);
             onDone(True);
-        } except Exception as exc { failure = str(exc) or "Could not save your answers. Try again."; }
+        } except Exception as exc {
+            message = str(exc) or "Could not save your answers. Try again.";
+            # Another change landed first: show the trip's current answers so nothing is overwritten unseen.
+            if "changed" in message { await load("Your trip changed since these questions opened. Check the current answers and save again."); }
+            else { failure = message; }
+        }
         finally { busy = False; }
     }
     def chips(name: str, key: str, options: list[any]) -> JsxElement {

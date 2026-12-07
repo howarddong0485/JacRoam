@@ -55,7 +55,7 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     await page.getByText('Travel preferences saved. The assistant will plan with them.').waitFor();
     assert.deepEqual(await api('trip_setup', {trip_id: trip.id}),
       {answered: true, travelers: 'family', children: true, pets: true, step_free: true, budget_style: 'budget',
-        preferences: {pet_friendly: true, pace: 'relax'}});
+        preferences: {pet_friendly: true, pace: 'relax'}, trip_version: (await api('trip_setup', {trip_id: trip.id})).trip_version});
     passed('answers save for this trip, and tapping a chosen option again clears it');
 
     const planner = page.getByRole('region', {name: 'AI planning workspace'});
@@ -72,10 +72,17 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     assert.equal(await setup.getByRole('button', {name: 'Family'}).getAttribute('aria-pressed'), 'true');
     assert.equal(await setup.getByLabel('Need step-free access').isChecked(), true);
     assert.equal(await setup.getByRole('button', {name: /Intense/}).getAttribute('aria-pressed'), 'true');
+    // A pace change made elsewhere after the form opened is not overwritten: the form reloads instead.
+    const current = await api('trip_setup', {trip_id: trip.id});
+    await api('assistant_save_preferences', {trip_id: trip.id, pet_friendly: true, pace: 'relax', expected_version: current.trip_version});
+    await setup.getByRole('button', {name: 'Save preferences'}).click();
+    await setup.getByText('Your trip changed since these questions opened.', {exact: false}).waitFor();
+    assert.equal(await setup.getByRole('button', {name: /Relax/}).getAttribute('aria-pressed'), 'true');
+    assert.equal((await api('trip_setup', {trip_id: trip.id})).preferences.pace, 'relax');
     await setup.getByRole('button', {name: 'Skip for now'}).click();
     await setup.waitFor({state: 'detached'});
     assert.equal((await api('trip_setup', {trip_id: trip.id})).travelers, 'family');
-    passed('Edit travel style reopens the saved answers, and Skip changes nothing');
+    passed('Edit travel style reopens the saved answers, a stale save reloads instead of overwriting, and Skip changes nothing');
 
     const other = await createTrip('Skipped questions trip');
     await setup.waitFor();
