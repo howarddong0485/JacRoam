@@ -15,6 +15,8 @@ import from itinerary.motion { animateTimeline }
 import from itinerary.presentation { shiftLabel }
 import from itinerary.place_popover { PlacePopover }
 import from itinerary.trip_map { TripMap }
+import from itinerary.category { categoryIcon }
+import from server.main { trip_place_photos }
 import from journey.frontend { RouteEditor, journeyLabel }
 import from journey.display { itineraryOrder, journeyCity }
 import from server.main { journey_state }
@@ -33,6 +35,7 @@ def:pub app -> JsxElement {
         tab: str = "planner", backupMode: str = "check", guideOpen: bool = False, guideChecked: Ref[bool] = Ref(False), aiData: dict[str, any] = {}, aiReload: int = 0, aiCompose: int = 0,
         aiMode: str = "ask", aiText: str = "", day: str = "", loading: bool = True, busy: bool = False,
         error: str = "", notice: str = "", requestRef: Ref[int] = Ref(0), tripViews: Ref[any] = Ref({}), loadedTrip: str = "",
+        tripsOpen: bool = False, moreOpen: bool = False, photos: dict[str, any] = {}, photoTrip: Ref[str] = Ref(""),
         trip_form: bool = False, trip_review: bool = False, editing_trip: str = "", trip_title: str = "",
         departure_location: str = "", return_location: str = "",
         destination: str = "", start_date: str = "", end_date: str = "",
@@ -51,6 +54,9 @@ def:pub app -> JsxElement {
         value = abs(cents);
         minor = value % 100;
         return unit + " " + ("-" if cents < 0 else "") + str(value // 100) + "." + ("0" if minor < 10 else "") + str(minor);
+    }
+    def tabIcon(value: str) -> str {
+        return {"planner": "✦", "journey": "⇢", "itinerary": "☰", "backups": "⟲", "bookings": "✈", "packing": "✓", "budget": "$"}.get(value, "•");
     }
     def tabLabel(value: str) -> str {
         return {"planner": "AI planner", "journey": "Route", "itinerary": "Itinerary", "backups": "Backup plans",
@@ -77,13 +83,15 @@ def:pub app -> JsxElement {
         if trip.start_date > today() { return "Upcoming"; }
         return "On the road";
     }
-    def icon(kind: str) -> str {
-        if kind == "transport" { return "↗"; }
-        if kind == "stay" { return "⌂"; }
-        if kind == "food" { return "♧"; }
-        if kind == "packing" { return "✓"; }
-        if kind == "expense" { return "$"; }
-        return "◎";
+    def icon(kind: str) -> str { return categoryIcon(kind); }
+    # Photos saved through Place details, shown as thumbnails on cards and map stops.
+    async can with [loadedTrip, mapRevision] entry {
+        target = loadedTrip; photoTrip.current = target;
+        if not target { return; }
+        try {
+            fresh = await trip_place_photos(workspace_key=await workspaceKey(), trip_id=target);
+            if photoTrip.current == target { photos = {"trip": target, "photos": fresh}; }
+        } except Exception { if photoTrip.current == target { photos = {"trip": target, "photos": {}}; } }
     }
     def stateLabel(item: ItemView) -> str {
         if item.category == "packing" { return "Packed" if item.done else "Pack"; }
@@ -334,18 +342,22 @@ def:pub app -> JsxElement {
     currentPlace = selectedPlaces[0] if selectedPlaces else places[0] if places else None;
     placesOpen = tab == "itinerary" and (railView == "places" or (railView == "auto" and bool(places)));
 
+    tripPhotos: dict[str, any] = photos.get("photos", {}) if photos.get("trip") == selected else {};
     mapWorkspace = (<div className="map-workspace">
                         <TripMap key={selected} trip={current} items={itineraryItems} revision={mapRevision}
                             journey={journeyData.get("journey")} draft={mapDraft if tab == "planner" else None}
                             day={day} onDay={lambda (value: str) { day = value; }} onDraft={jumpDraft}
                             preview={itineraryPreview} disabled={busy or loading} apiKey={mapApiKey}
                             onReview={openReview} onPlanB={openMapReview} onStop={jumpStop} onTimeline={jumpTimeline}
-                            onSample={lambda { createIntegratedDemo("map"); }} onRouteChanged={lambda { return routeSaved(selected); }}/>
+                            onSample={lambda { createIntegratedDemo("map"); }} onRouteChanged={lambda { return routeSaved(selected); }} photos={tripPhotos}/>
                     </div>) if current and loadedTrip == selected and (mapVisible or tab == "planner") else None;
 
     <div className={"app-shell" + (" with-assistant" if current and not trip_form else "")} data-reviewing={bool(reviewRequest)}>
-        <aside className="sidebar">
-            <a className="brand" href="#"><span className="brand-icon">↗</span>JacRoam</a>
+        <aside className="sidebar" data-open={tripsOpen} onKeyDown={lambda (e: any) { if e.key == "Escape" and tripsOpen { tripsOpen = False; opener: any = document.getElementById("trips-toggle"); if opener { opener.focus(); } } }}>
+            <div className="sidebar-top"><a className="brand" href="#"><span className="brand-icon">↗</span>JacRoam</a>
+                <button type="button" id="trips-toggle" className="trips-toggle" aria-expanded={tripsOpen} aria-controls="sidebar-body"
+                    onClick={lambda { tripsOpen = not tripsOpen; }}>Trips<span aria-hidden="true">{" ×" if tripsOpen else " ▾"}</span></button></div>
+            <div className="sidebar-body" id="sidebar-body" onClick={lambda (e: any) { if e.target.closest("button") { tripsOpen = False; } }}>
             <p className="brand-caption">Plan trips and handle disruptions.</p>
             <div className="sidebar-heading"><span>YOUR TRIPS</span><span>{str(len(trips))}</span></div>
             <div className="trip-list">{[
@@ -361,6 +373,7 @@ def:pub app -> JsxElement {
             <button type="button" className="text-button demo-trip" onClick={lambda { createIntegratedDemo("map"); }} disabled={busy or loading}>Explore a sample trip map ↗</button>
             <button type="button" className="text-button demo-trip" onClick={createDemo} disabled={busy or loading}>Walk through a flight delay ↗</button>
             <button type="button" className="text-button demo-trip" onClick={lambda { createIntegratedDemo("rain"); }} disabled={busy or loading}>Try backup plans for rain ↗</button>
+            </div>
         </aside>
         <main className="workspace">
             <header className="topbar"><span/><div className="topbar-actions">
@@ -434,13 +447,16 @@ def:pub app -> JsxElement {
                     onAlternatives={lambda (risk_id: str) { backupMode = "check"; chooseTab("backups"); }}/>) if loadedTrip == selected and not loading else None}
                 </div>)}
                 <datalist id="journey-zones">{[<option key={zone} value={zone}/> for zone in ["America/Detroit", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Asia/Shanghai", "Asia/Seoul", "Asia/Singapore", "Australia/Sydney", "Pacific/Honolulu"]]}</datalist>
-                <nav className="tabs" aria-label="Travel sections">
-                    {[<button type="button" key={value} data-active={tab == value} onClick={lambda { chooseTab(value); }} disabled={busy or loading}>
-                        {tabLabel(value)}{(<span className="tab-badge" title={str(len(pendingDrafts)) + " drafts to review"} aria-hidden="true">{str(len(pendingDrafts))}</span>) if value == "planner" and len(pendingDrafts) > 0 else None}</button>
+                <nav className="tabs" aria-label="Travel sections" data-more={moreOpen}>
+                    {[<button type="button" key={value} data-active={tab == value} onClick={lambda { moreOpen = False; chooseTab(value); }} disabled={busy or loading}>
+                        <span className="tab-icon" aria-hidden="true">{tabIcon(value)}</span>{tabLabel(value)}{(<span className="tab-badge" title={str(len(pendingDrafts)) + " drafts to review"} aria-hidden="true">{str(len(pendingDrafts))}</span>) if value == "planner" and len(pendingDrafts) > 0 else None}</button>
                         for value in ["planner", "journey", "itinerary", "backups"]]}
                     <span className="tabs-divider" aria-hidden="true"/>
-                    {[<button type="button" key={value} data-group="secondary" data-active={tab == value} onClick={lambda { chooseTab(value); }} disabled={busy or loading}>
-                        {tabLabel(value)}</button> for value in ["bookings", "packing", "budget"]]}
+                    <button type="button" className="tabs-more" aria-expanded={moreOpen} aria-controls="tabs-secondary"
+                        data-active={tab in ["bookings", "packing", "budget"]} onClick={lambda { moreOpen = not moreOpen; }}>
+                        <span className="tab-icon" aria-hidden="true">⋯</span>More</button>
+                    <span className="tabs-secondary" id="tabs-secondary">{[<button type="button" key={value} data-group="secondary" data-active={tab == value} onClick={lambda { moreOpen = False; chooseTab(value); }} disabled={busy or loading}>
+                        <span className="tab-icon" aria-hidden="true">{tabIcon(value)}</span>{tabLabel(value)}</button> for value in ["bookings", "packing", "budget"]]}</span>
                 </nav>
                 {(<RouteEditor key={selected} trip={current} data={journeyData} onSaved={lambda (data: any) { return routeSaved(renderedTripId); }} onPlan={composeAI} disabled={busy or loading}/>) if tab in ["planner", "journey"] else None}
                 <div id="itinerary-view-toolbar" className={"itinerary-view-toolbar" if tab == "itinerary" else ""}>
@@ -501,12 +517,16 @@ def:pub app -> JsxElement {
                             <div className="item-list">{[
                                 <div className="itinerary-row" key={item.id}>
                                 {(<h3 className="itinerary-day">{prettyDate(previewDate(item)) if previewDate(item) else "No date set"}</h3>) if tab == "itinerary" and (index == 0 or previewDate(shown[index - 1]) != previewDate(item)) else None}
-                                <article className="travel-item" id={"itinerary-stop-" + item.id} tabIndex={-1} data-done={item.done}
+                                <article className="travel-item" id={"itinerary-stop-" + item.id} tabIndex={-1} data-done={item.done} data-category={item.category}
                                     data-place-selected={bool(placesOpen and not reviewRequest and currentPlace and currentPlace.id == item.id)}
                                     data-affected={bool(itineraryPreview and item.id in itineraryPreview["affected"])}
                                     data-proposed={bool(itineraryPreview and item.id in itineraryPreview["changes"])}
                                     style={{"animationDelay": str(min(itineraryPreview["affected"].get(item.id, 0), 8) * 45) + "ms"} if itineraryPreview else {}}>
-                                    <div className="item-symbol" data-kind={item.category}>{icon(item.category)}</div>
+                                    {(<div className="item-symbol item-thumb" data-kind={item.category}>
+                                        <img src={tripPhotos[item.id]["url"]} alt="" loading="lazy" referrerPolicy="no-referrer"
+                                            onError={lambda (e: any) { e.currentTarget.parentElement.dataset.failed = "true"; }}/>
+                                        <span className="item-thumb-icon" aria-hidden="true">{icon(item.category)}</span></div>)
+                                        if item.id in tripPhotos else (<div className="item-symbol" data-kind={item.category}>{icon(item.category)}</div>)}
                                     <div className="item-content"><div className="item-title-line"><h3>{item.title}</h3><span className="category-tag">{item.category}</span>
                                         {(<span className="category-tag itinerary-fixed">Fixed or completed</span>) if itineraryPreview and item.id in itineraryPreview["protected"] else None}
                                         {(<span className="category-tag itinerary-affected">Check impact</span>) if itineraryPreview and item.id in itineraryPreview["affected"] else None}</div>

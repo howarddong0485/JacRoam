@@ -13,6 +13,7 @@ import from itinerary.presentation { planTitle, moneyLabel, shiftLabel }
 import from itinerary.review { itinerarySchedule }
 import from itinerary.flight_card { FlightCard }
 import from itinerary.map_overview { mapOverview, routePath }
+import from itinerary.category { categoryIcon }
 
 def markerStyle(point: any) -> any {
     return {"left": str(point["x"]) + "px", "top": str(point["y"]) + "px"};
@@ -56,7 +57,7 @@ def savedLocationApplies(item: any, preview: any) -> bool {
 def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bool,
     onReview: any, onPlanB: any, onStop: any, onTimeline: any, onSample: any,
     journey: any = None, draft: any = None, working: bool = False, day: str = "", onDay: any = None, onDraft: any = None, apiKey: str = "",
-    onRouteChanged: any = None) -> JsxElement {
+    onRouteChanged: any = None, photos: any = None) -> JsxElement {
     has data: any = {}, loadError: str = "", width: int = 800, height: int = 530,
         hoverRoute: str = "",
         popup: any = None, cityId: str = "", dayFilter: str = "", categoryFilter: str = "",
@@ -362,13 +363,15 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
         <button type="button" className="map-locate-all" disabled={locating or disabled} onClick={lambda { locateStops(True); }}>{"Finding locations…" if locating else "Retry missing locations"}</button>
         {(<p className="map-locate-notice" role="status">{locateNotice}</p>) if locateNotice else None}
         <div className="map-stop-scroll">
-            {[<button type="button" className="map-stop-card" data-selected={activeId == item.id} key={item.id}
+            {[<button type="button" className="map-stop-card" data-selected={activeId == item.id} data-category={item.category} key={item.id}
                 onClick={lambda {
                     openPopup("route" if item.category == "transport" else "place", item.id, stageId + "-details");
                     if item.id in pins and street.current { manualCamera.current = True; street.current.setView([pins[item.id]["lat"], pins[item.id]["lon"]], 15); }
                 }}>
                 <span className="map-stop-number" data-day={dayTone[item.id]} aria-label={"Stop " + stopNumber[item.id]}>{stopNumber[item.id]}</span>
-                <span className="map-category-icon">{ "✈" if item.category == "transport" else "⌂" if item.category == "stay" else "♧" if item.category == "activity" else "♨"}</span>
+                {(<span className="map-category-icon map-stop-thumb" aria-hidden="true"><img src={photos[item.id]["url"]} alt="" loading="lazy" referrerPolicy="no-referrer"
+                    onError={lambda (e: any) { e.currentTarget.parentElement.dataset.failed = "true"; }}/><span>{categoryIcon(item.category)}</span></span>)
+                    if photos and item.id in photos else (<span className="map-category-icon" aria-hidden="true">{categoryIcon(item.category)}</span>)}
                 <span><strong>{item.title}</strong><small>{itinerarySchedule(item.date, item.time)}</small><small>{item.location if not item.location.startswith("fixture:") else "Sample location"}</small>
                     {(<small className="map-pin-needed">{ "Choose a location ↗" if data.get("lookups", {}).get(item.id, {}).get("status") == "needs_confirmation" else "Locate on map ↗"}</small>) if item.id not in pins and item.category != "transport" and item.id not in overview["changed"] else None}
                     {(<small className="map-track-saved">Recorded flight track saved ✓</small>) if savedTracks.get(item.id, {}).get("track") else None}</span>
@@ -452,11 +455,11 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
                 if preview and record["id"] in preview["time_changes"] else None}
         </button> for record in routeMarkers if not cityId and not track and inside(record["curve"]["marker"], width, height)]}
         {[<button type="button" className="map-place-pin" key={record["item"].id} style={markerStyle(record["screen"])}
-            id={stageId + "-place-" + record["item"].id} data-tone={record["tone"]} data-selected={activeId == record["item"].id}
+            id={stageId + "-place-" + record["item"].id} data-tone={record["tone"]} data-category={record["item"].category} data-selected={activeId == record["item"].id}
             aria-label={"Explore stop " + record["item"].title} aria-expanded={activeKind == "place" and activeId == record["item"].id}
             onClick={lambda { openPopup("place", record["item"].id, stageId + "-place-" + record["item"].id); }}>
             <span className="map-pin-number" data-day={dayTone.get(record["item"].id, "x")} aria-hidden="true">{stopNumber.get(record["item"].id, "")}</span>
-            <span aria-hidden="true">{ "⌂" if record["item"].category == "stay" else "♨" if record["item"].category == "food" else "♧"}</span><span className="map-pin-check" aria-hidden="true">✓</span><span className="map-place-label">{record["item"].title}</span>
+            <span className="map-pin-icon" aria-hidden="true">{categoryIcon(record["item"].category)}</span><span className="map-pin-check" aria-hidden="true">✓</span><span className="map-place-label">{record["item"].title}</span>
         </button> for record in visiblePlaces if not track]}
         {(<div className="map-empty"><strong>{planned.destination}</strong>
             <p>Locations without coordinates are listed in Map details. Your activities are still available there.</p>
