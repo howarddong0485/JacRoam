@@ -63,13 +63,13 @@ impl app.activateTrip(trip_id: str) -> None {
     if selected == trip_id { return; }
     requestRef.current += 1;
     if selected and loadedTrip == selected {
-        tripViews.current[selected] = {"items": items, "journey": journeyData, "ai": aiData, "day": day, "chat": mapChat};
+        tripViews.current[selected] = {"items": items, "journey": journeyData, "ai": aiData, "day": day};
     }
     views: any = tripViews.current; prior: any = views.get(trip_id, {});
     resetReview(); selected = trip_id; loadedTrip = trip_id if trip_id in views else "";
     itineraryView = savedItineraryView(trip_id);
     items = prior.get("items", []); journeyData = prior.get("journey", {}); day = prior.get("day", "");
-    aiData = prior.get("ai", {}); aiCompose = 0; aiText = ""; aiMode = "ask"; mapApiKey = ""; mapChat = prior.get("chat", False);
+    aiData = prior.get("ai", {}); aiCompose = 0; aiText = ""; aiMode = "ask"; mapApiKey = "";
     revisionNotice = ""; notice = ""; error = ""; railView = "auto"; placeId = "";
     resetItem();
 }

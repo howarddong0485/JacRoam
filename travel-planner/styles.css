@@ -592,6 +592,13 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 @keyframes ai-pulse { 50% { opacity: .35; } }
 .chat-composer { border-top: 1px solid var(--line); padding: 12px 14px; background: #fff; }
 .chat-composer form > label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 7px; }
+.chat-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chat-quick button { border: 1px solid var(--line); background: var(--surface-muted); color: var(--text); border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
+.chat-quick button:hover { border-color: var(--accent); }
+.ai-panel-pointer { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; }
+.assistant-jump { display: none; }
+@media (max-width: 1000px) { .assistant-jump { display: inline-block; } }
 .chat-composer select, .chat-composer textarea { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--text); }
 .chat-composer textarea { margin-top: 8px; resize: vertical; min-height: 52px; max-height: 220px; transition: min-height .15s ease; }
 .chat-composer textarea:focus { min-height: 96px; }
