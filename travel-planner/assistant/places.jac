@@ -11,6 +11,13 @@ glob MAX_PLACES = 6;
 glob HOURS = re.compile(r"\b(?:[Oo]pens?|[Oo]pen from|[Hh]ours?:?)\s+(?:at\s+)?(\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?)?(?:\s?(?:–|-|to)\s?\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?))?)");
 glob PRICE = re.compile(r"(?:US)?\$\s?\d[\d,]*(?:\.\d{2})?(?:\s(?:per|a|each)\s[a-z]+(?:\s[a-z]+)?)?|\bfree\b(?:\sfor\s[a-z ]{3,30})?", re.IGNORECASE);
 glob LEADING = " ,;:—–-()";
+# A sentence ends at ". " unless the period follows a word that comes before a name ("St. Paul", "Mt. Auburn"),
+# an initial ("U.S.") or is followed by a number ("Ste. 200").
+glob NAME_PREFIXES = ["St", "Mt", "Ft", "Dr", "No", "Ste", "Apt"];
+glob DETAIL_END = re.compile(r"\s[—–]\s|" + "".join(["(?<!\\b" + word + ")" for word in NAME_PREFIXES]) + r"(?<!\b[A-Z])\.\s(?!\d)");
+# Bold words that introduce a note rather than name a place ("**Tip**: book ahead").
+glob LABELS = ["tip", "tips", "pro tip", "note", "notes", "caveat", "warning", "important", "reminder", "heads up", "bonus",
+    "why", "why go", "when to go", "getting there", "best for", "budget", "cost", "price", "prices", "hours", "address", "booking", "tickets"];
 
 def _source_for(name: str, sources: any) -> str {
     for source in (sources if isinstance(sources, list) else []) {
@@ -31,13 +38,15 @@ def place_suggestions(text: any, sources: any = None) -> list[dict[str, str]] {
             if not line or not line[0].get("bold") { continue; }
             raw = line[0]["text"].strip();
             # A bold label such as "**Tip:**" introduces a note, not a place.
-            if raw.endswith(":") { continue; }
+            following = "".join([part["text"] for part in line[1:]]).lstrip();
+            if raw.endswith(":") or (following.startswith(":") and raw.lower() in LABELS) { continue; }
             name = raw;
             if not name or len(name) > 80 or name.lower() in names { continue; }
             rest = "".join([part["text"] for part in line[1:]]).strip().lstrip(LEADING).strip();
             links = [part["url"] for part in line if part.get("url")];
             hours = HOURS.search(rest); price = PRICE.search(rest);
-            detail = re.split(r"\s[—–]\s|\.\s", rest, maxsplit=1)[0].strip().rstrip(".");
+            detail = DETAIL_END.split(rest, maxsplit=1)[0].strip();
+            if not re.search(r"\b(?:" + "|".join(NAME_PREFIXES) + r"|[A-Z])\.$", detail) { detail = detail.rstrip("."); }
             names.append(name.lower());
             found.append({"name": name, "detail": detail[:140], "hours": hours[1].strip() if hours else "",
                 "price": price[0].strip() if price else "", "url": links[0] if links else _source_for(name, sources)});

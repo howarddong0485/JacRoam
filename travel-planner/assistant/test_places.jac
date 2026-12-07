@@ -29,3 +29,11 @@ test "no list, no bold names or unsafe text gives no cards and never more than s
         {"title": "Harbor Museum", "url": "javascript:alert(1)"}]);
     assert tricky[0]["url"] == "";
 }
+
+test "address abbreviations stay in the detail and bold labels followed by a colon are skipped" {
+    places = place_suggestions("- **Cathedral Café**, 123 St. Paul Street — great pastries. Open 8am\n- **Summit View** — 4 Mt. Washington Rd. Busy at sunset.\n- **Tip**: book timed tickets\n- **Note** : arrive early\n- **Getting there**: take the T");
+    assert [place["name"] for place in places] == ["Cathedral Café", "Summit View"];
+    assert places[0]["detail"] == "123 St. Paul Street";
+    assert places[1]["detail"] == "4 Mt. Washington Rd";
+    assert place_suggestions("- **Harbor Office**, 10 Main St. Ste. 200, Boston. Opens 9am")[0]["detail"] == "10 Main St. Ste. 200, Boston";
+}
