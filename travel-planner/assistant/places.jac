@@ -5,7 +5,7 @@ format the assistant is asked to use. Hours and prices are taken only from
 the reply's own words; anything not written there stays unknown.
 """
 import re;
-import from assistant.links { blocks }
+import from assistant.links { blocks, safe_url }
 
 glob MAX_PLACES = 6;
 glob HOURS = re.compile(r"\b(?:[Oo]pens?|[Oo]pen from|[Hh]ours?:?)\s+(?:at\s+)?(\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?)?(?:\s?(?:–|-|to)\s?\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?))?)");
@@ -15,9 +15,9 @@ glob LEADING = " ,;:—–-()";
 def _source_for(name: str, sources: any) -> str {
     for source in (sources if isinstance(sources, list) else []) {
         title = source.get("title") if isinstance(source, dict) else "";
-        if isinstance(title, str) and name.lower() in title.lower() and isinstance(source.get("url"), str) and source["url"].startswith("https://") {
-            return source["url"];
-        }
+        # Only an https link to an ordinary host name, the same rule as links in the reply.
+        url = safe_url(source.get("url")) if isinstance(source, dict) else "";
+        if isinstance(title, str) and name.lower() in title.lower() and url { return url; }
     }
     return "";
 }

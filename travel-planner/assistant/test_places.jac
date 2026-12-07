@@ -25,4 +25,7 @@ test "no list, no bold names or unsafe text gives no cards and never more than s
     assert len(place_suggestions(many)) == 6;
     unsafe = place_suggestions("- **<img src=x>**, [run](javascript:alert(1))");
     assert unsafe[0]["name"] == "<img src=x>" and unsafe[0]["url"] == "";
+    tricky = place_suggestions("- **Harbor Museum**, Pier 1", [{"title": "Harbor Museum tickets", "url": "https://venue.example@other.example/page"},
+        {"title": "Harbor Museum", "url": "javascript:alert(1)"}]);
+    assert tricky[0]["url"] == "";
 }
