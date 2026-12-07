@@ -8,7 +8,8 @@ def:pub focusItineraryControl(id: str) -> None {
     if element { element.focus(); }
 }
 
-def:pub ItemActions(trip_id: str, item_id: str, title: str, category: str, disabled: bool, onReview: any) -> JsxElement {
+def:pub ItemActions(trip_id: str, item_id: str, title: str, category: str, disabled: bool, onReview: any,
+    onEdit: any = None, onDelete: any = None, onPaid: any = None, paid: bool = False) -> JsxElement {
     has open: bool = False, delayMode: bool = False, minutes: str = "60",
         snapshot: any = None, loading: bool = False, failure: str = "", placement: any = {},
         sequence: Ref[int] = Ref(0), alive: Ref[bool] = Ref(True), outside: Ref[any] = Ref(None);
@@ -17,7 +18,7 @@ def:pub ItemActions(trip_id: str, item_id: str, title: str, category: str, disab
     def positionPanel(expanded: bool) -> None {
         browser: any = window; trigger: any = document.getElementById(control);
         rect = trigger.getBoundingClientRect(); width = min(292, browser.innerWidth - 24);
-        height = 300 if expanded else 180;
+        height = 300 if expanded else 290;
         top = rect.bottom + 6 if rect.bottom + height + 6 <= browser.innerHeight else max(12, rect.top - height - 6);
         placement = {"position": "fixed", "left": str(max(12, min(rect.left, browser.innerWidth - width - 12))) + "px",
             "top": str(top) + "px", "width": str(width) + "px", "maxWidth": "calc(100vw - 24px)",
@@ -84,6 +85,11 @@ def:pub ItemActions(trip_id: str, item_id: str, title: str, category: str, disab
                 <button type="button" onClick={lambda { review(""); }}>Review impact</button>
                 <button type="button" onClick={lambda { review("traveler_change"); }}>Find alternatives</button>
                 {(<button type="button" onClick={lambda { review("weather"); }}>Find indoor options</button>) if category == "activity" else None}
+                {(<div className="itinerary-actions-manage" role="group" aria-label={"Manage " + title}>
+                    {(<button type="button" onClick={lambda { open = False; onPaid(); }}>{"Mark as not paid" if paid else "Mark paid"}</button>) if onPaid else None}
+                    {(<button type="button" onClick={lambda { open = False; onEdit(); }}>Edit item</button>) if onEdit else None}
+                    {(<button type="button" className="delete" aria-label={"Delete " + title} onClick={lambda { open = False; onDelete(); }}>Delete item</button>) if onDelete else None}
+                </div>) if onEdit or onDelete or onPaid else None}
             </div>)}
         </div>) if open else None}
     </div>

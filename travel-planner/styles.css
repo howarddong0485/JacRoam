@@ -272,6 +272,8 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
   padding: 10px; text-align: left; border-radius: 4px; font-size: 12px;
 }
 .itinerary-popover button:hover { background: var(--surface-muted); }
+.itinerary-actions-manage { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.itinerary-actions-manage .delete { color: var(--danger); }
 .detail-grid[data-reviewing="true"] { grid-template-columns: minmax(0, 1fr) minmax(310px, 390px); }
 .item-editor[hidden] { display: none; }
 .itinerary-review {
@@ -731,3 +733,4 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .risk-facts > div { display: contents; }
 .risk-facts dt { color: var(--muted); }
 .risk-facts dd { margin: 0; }
+.place-detail-button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 15px; text-decoration: none; }
