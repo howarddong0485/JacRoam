@@ -52,3 +52,13 @@ def write_place_details(conn: any, trip_id: str, item_id: str, location: str,
         conn.commit(); return result;
     } except Exception { conn.rollback(); raise; }
 }
+
+"""Saved photos for the trip's places, keyed by item id; a photo saved for an old address is left out."""
+def place_photos(conn: any, trip_id: str) -> dict[str, dict[str, str]] {
+    photos: dict[str, dict[str, str]] = {};
+    for row in conn.execute("SELECT d.item_id, d.payload FROM itinerary_place_details d JOIN items i ON i.id=d.item_id WHERE i.trip_id=? AND i.location=d.location", (trip_id,)) {
+        data = json.loads(row["payload"]);
+        if data.get("photo_url", "") { photos[row["item_id"]] = {"url": data["photo_url"], "source": data.get("photo_source", "")}; }
+    }
+    return photos;
+}
