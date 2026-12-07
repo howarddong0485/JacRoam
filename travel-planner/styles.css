@@ -558,6 +558,14 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .message-rich li { margin: 4px 0; }
 .message-rich .message-heading { font-weight: 700; margin-top: 4px; }
 .with-assistant .trip-actions-launch { right: calc(360px + 20px); }
+.chat-places { display: grid; gap: 8px; margin-top: 12px; }
+.chat-place { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-muted); display: grid; gap: 6px; }
+.chat-place strong { display: block; font-size: 13px; }
+.chat-place small { display: block; font-size: 12px; color: var(--muted); }
+.chat-place-facts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.chat-place-facts span { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 2px 8px; }
+.chat-place-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; }
+.chat-place-actions .secondary { padding: 6px 10px; font-size: 12px; }
 .chat-research { font-size: 11px; margin-top: 12px; color: var(--muted); }
 .chat-research summary { cursor: pointer; }
 .chat-research p { margin-top: 10px; }

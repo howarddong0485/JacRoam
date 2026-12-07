@@ -200,6 +200,21 @@ def:pub app -> JsxElement {
     async def createDemo -> None;
     async def createIntegratedDemo(scenario: str = "rain") -> None;
     async def backupApplied -> None;
+    # A place from an assistant reply opens the Add item form, prefilled. Nothing is saved until the traveler saves it.
+    def addSuggestedPlace(place: any) -> None {
+        if busy or not current { return; }
+        chooseTab("itinerary"); chooseItineraryView("list");
+        words = (place["name"] + " " + place["detail"]).lower();
+        food = [word for word in ["restaurant", "cafe", "café", "dinner", "lunch", "bistro", "kitchen", "eatery"] if word in words];
+        stay = [word for word in ["hotel", "hostel", "guesthouse", " inn"] if word in words];
+        category = "food" if len(food) > 0 else "stay" if len(stay) > 0 else "activity";
+        item_title = place["name"][:160]; location = place["detail"][:160]; item_date = current.start_date if current else "";
+        item_notes = ("Opens " + place["hours"] + ". " if place["hours"] else "") + (place["price"] + ". " if place["price"] else "")
+            + ("Source: " + place["url"] if place["url"] else "Suggested by the travel assistant.");
+        railView = "editor";
+        notice = "Check the details, then select Add to trip to put " + place["name"] + " in your itinerary.";
+        window.requestAnimationFrame(lambda { focusItineraryControl("item-title"); });
+    }
     def composeAI(mode: str, text: str) -> None {
         aiMode = mode; aiText = text; aiCompose += 1; tab = "planner";
     }
@@ -575,6 +590,9 @@ def:pub app -> JsxElement {
             <button type="button" className="itinerary-chip" aria-label="Dismiss saved revision message" onClick={lambda { revisionNotice = ""; }}>×</button>
         </div>) if revisionNotice else None}
         {(<ChatSidebar key={selected} trip_id={selected} destination={current.destination} onUpdate={receiveAI} reload={aiReload}
-            compose={aiCompose} composeMode={aiMode} composeText={aiText} externalBusy={busy} onKeyChange={lambda (value: str) { mapApiKey = value; }}/>) if current and not trip_form else None}
+            compose={aiCompose} composeMode={aiMode} composeText={aiText} externalBusy={busy} onKeyChange={lambda (value: str) { mapApiKey = value; }}
+            onAddPlace={addSuggestedPlace} onBackupPlace={lambda (place: any) {
+                composeAI("backup", "Use " + place["name"] + (" (" + place["detail"] + ")" if place["detail"] else "") + " as a backup for ");
+            }}/>) if current and not trip_form else None}
     </div>
 }
