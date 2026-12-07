@@ -6,6 +6,7 @@ import from backup.frontend { BackupPanel }
 import from replan.supplier_inventory { SupplierInventory }
 import from replan.frontend { ReplanPanel }
 import from demo.frontend { GuidedDemo }
+import from planning.alerts_view { TripAlerts }
 import from demo.first_run_guide { FirstRunGuide, guideDismissed, rememberGuideDismissed }
 import from itinerary.actions { ItemActions, focusItineraryControl }
 import from itinerary.places { ItineraryDays, ItineraryPlaces, itineraryMapLink }
@@ -411,6 +412,8 @@ def:pub app -> JsxElement {
                     <div><span className="stat-icon">$</span><p><strong>{money(total, current.currency)}</strong><small>planned cost</small></p></div>
                     <div><span className="stat-icon">◎</span><p><strong>{money(current.budget_cents - total, current.currency) if current.budget_cents else "No budget yet"}</strong><small>{"budget remaining" if current.budget_cents else "set one in Edit trip"}</small></p></div>
                 </section>
+                {(<TripAlerts key={selected + ":" + str(len(items)) + ":" + str(total)} trip_id={selected} disabled={busy or loading}
+                    onAlternatives={lambda (risk_id: str) { backupMode = "check"; chooseTab("backups"); }}/>) if loadedTrip == selected and not loading else None}
                 <nav className="trip-workflow ai-workflow" aria-label="Planning workflow">
                     <button type="button" data-active={tab == "planner"} disabled={busy or loading} onClick={lambda { chooseTab("planner"); }}>
                         <span className="workflow-number">✦</span><span><strong>Plan with AI</strong><small>Draft an itinerary, backups or fixes</small></span>

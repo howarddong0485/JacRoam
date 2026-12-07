@@ -1,0 +1,36 @@
+"""Trip overview alert cards: what is at risk, when, why, and one way to act on it."""
+import from workspace { workspaceKey }
+import from server.main { trip_alerts }
+
+def:pub TripAlerts(trip_id: str, onAlternatives: any, disabled: bool = False) -> JsxElement {
+    browser: any = window;
+    has alerts: list[dict[str, any]] = [], hidden: list[str] = [], open: str = "";
+    storeKey = "jacroam.dismissed-alerts." + trip_id;
+    async can with entry {
+        try { hidden = browser.JSON.parse(browser.localStorage.getItem(storeKey) or "[]"); } except Exception { hidden = []; }
+        try { alerts = await trip_alerts(workspace_key=await workspaceKey(), trip_id=trip_id); } except Exception { alerts = []; }
+    }
+    def dismiss(key: str) -> None {
+        hidden = hidden + [key];
+        try { browser.localStorage.setItem(storeKey, browser.JSON.stringify(hidden)); } except Exception {}
+    }
+    visible = [alert for alert in alerts if alert["signature"] not in hidden];
+    <section className="trip-alerts" aria-label="Trip alerts" hidden={len(visible) == 0}>
+        {[<article className="alert-card" key={alert["signature"]} data-tone={alert["status"]}>
+            <span className="alert-icon" aria-hidden="true">{"☂" if "weather" in alert["category"] else "!"}</span>
+            <div className="alert-body">
+                <p className="alert-when">{(alert["when"] + " · " if alert["when"] else "") + ("Detected risk" if alert["status"] == "flagged" else "Not confirmed yet")}</p>
+                <h3>{alert["summary"]}</h3>
+                {(<p className="alert-items">{"Affects " + alert["items"]}</p>) if alert["items"] else None}
+                <div className="alert-actions">
+                    <button type="button" className="primary" disabled={disabled} onClick={lambda { onAlternatives(alert["id"]); }}>See alternatives →</button>
+                    <button type="button" className="text-button" aria-expanded={open == alert["signature"]}
+                        onClick={lambda { open = "" if open == alert["signature"] else alert["signature"]; }}>Why?</button>
+                    <button type="button" className="text-button" aria-label={"Dismiss alert: " + alert["summary"]} onClick={lambda { dismiss(alert["signature"]); }}>Dismiss</button>
+                </div>
+                {(<div className="alert-why"><dl className="risk-facts">{[<div key={row[0]}><dt>{row[0]}</dt><dd>{row[1]}</dd></div> for row in alert["facts"]]}</dl>
+                    <p>{alert["next_step"]}</p></div>) if open == alert["signature"] else None}
+            </div>
+        </article> for alert in visible]}
+    </section>
+}
