@@ -52,8 +52,8 @@ def replan_demo_trip -> dict[str, any] {
 def _demo_item(id: str, title: str, category: str, date: str, time: str, cost_cents: int,
     duration_minutes: int, latest_start: str, fixed: bool) -> dict[str, any] {
     return {"id": id, "trip_id": "replan-demo", "title": title, "category": category,
-        "date": date, "time": time, "location": "Mock Boston", "reference": "",
-        "notes": "Synthetic demo item", "cost_cents": cost_cents, "done": 0, "paid": 0,
+        "date": date, "time": time, "location": "Boston", "reference": "",
+        "notes": "Sample item for the demo. Nothing is booked.", "cost_cents": cost_cents, "done": 0, "paid": 0,
         "duration_minutes": duration_minutes, "latest_start": latest_start, "fixed": int(fixed),
         "protected": fixed, "journey": None};
 }

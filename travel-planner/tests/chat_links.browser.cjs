@@ -35,6 +35,8 @@ const app = process.env.TRAVEL_APP_URL || 'http://127.0.0.1:8379';
     check(!shown.includes('](https://'), 'no raw Markdown link syntax is shown');
     check(shown.includes('[run](javascript:alert(1))') && shown.includes('<img src=x onerror='), 'unsafe links and markup stay visible as text');
     check(await reply.locator('img').count() === 0 && await page.title() !== 'owned', 'markup in model text is not rendered');
+    check(!shown.includes('**') && await text.locator('strong').filter({hasText: 'Pay the SL1 fare'}).count() === 1, 'paired ** markers render as bold text');
+    check(await text.locator('ul > li').count() === 2 && await text.locator('li strong').innerText() === 'Terminal B', 'bullet lines render as a list');
     const hrefs = await page.locator('.chat-sidebar a').evaluateAll(links => links.map(link => link.getAttribute('href')));
     check(hrefs.length >= 6 && hrefs.every(href => href.startsWith('https://')), 'every chat link is https: ' + hrefs.join(' '));
 

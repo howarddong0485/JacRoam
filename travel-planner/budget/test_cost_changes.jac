@@ -59,9 +59,9 @@ def rejected(before: list[dict[str, any]], after: list[dict[str, any]], refunds:
 test "the three reviewed delay alternatives add up line by line" {
     # Issue #80: after a 180-minute flight delay the demo total of 705.00 fell to 597, 620 and 660.
     car_and_dinner = [
-        ({"title": "Mock later transfer", "cost_cents": 1500}, {"title": "Mock takeaway", "cost_cents": 1200}, 59700),
-        ({"title": "Mock later transfer", "cost_cents": 1500}, {"title": "Mock later dinner", "cost_cents": 3500}, 62000),
-        ({"title": "Mock taxi", "cost_cents": 5500}, {"title": "Mock later dinner", "cost_cents": 3500}, 66000)
+        ({"title": "Later private transfer", "cost_cents": 1500}, {"title": "Takeaway dinner", "cost_cents": 1200}, 59700),
+        ({"title": "Later private transfer", "cost_cents": 1500}, {"title": "Later dinner", "cost_cents": 3500}, 62000),
+        ({"title": "Taxi", "cost_cents": 5500}, {"title": "Later dinner", "cost_cents": 3500}, 66000)
     ];
     for (car, dinner, expected) in car_and_dinner {
         before = replan_demo_items();
@@ -111,7 +111,7 @@ test "every alternative the real Replan engine finds for the demo delay adds up"
 test "a replaced paid item stays counted and its refund is listed, not subtracted" {
     before = replan_demo_items();
     before[2]["paid"] = 1;    # hotel already paid
-    after = with_changes(before, {"hotel": {"title": "Mock guesthouse", "cost_cents": 8000, "paid": 0}});
+    after = with_changes(before, {"hotel": {"title": "Guesthouse", "cost_cents": 8000, "paid": 0}});
     breakdown = explain_cost_change(replan_demo_trip(), before, after);
     assert kinds(breakdown) == ["kept_paid:hotel", "refund:hotel", "added:hotel"];
     assert breakdown.lines[0].amount_cents == 24000 and breakdown.lines[0].change_cents == 0;
@@ -125,7 +125,7 @@ test "a replaced paid item stays counted and its refund is listed, not subtracte
 test "a paid item rebooked with an identical backup keeps its payment, as Replan does" {
     # The car was already swapped for the taxi backup and paid. Interrupting it offers the same taxi again.
     items = replan_demo_items();
-    items[1].update({"title": "Mock taxi", "cost_cents": 5500, "paid": 1});
+    items[1].update({"title": "Taxi", "cost_cents": 5500, "paid": 1});
     state = demo_state(items);
     event = simulated_event("replan-demo", "car", "interrupted", 0, "taxi-again");
     result = build_combination(state, event, affected_ids(state, "car"), {"car": "car:taxi"});
@@ -152,7 +152,7 @@ test "a same-title item with a new price is a replacement" {
 test "replacing a booked but unpaid stay leaves the total unknown" {
     before = replan_demo_items();
     before[2]["done"] = 1;    # hotel confirmed, not paid: cancelling may cost a fee
-    after = with_changes(before, {"hotel": {"title": "Mock guesthouse", "cost_cents": 8000, "done": 0}});
+    after = with_changes(before, {"hotel": {"title": "Guesthouse", "cost_cents": 8000, "done": 0}});
     breakdown = explain_cost_change(replan_demo_trip(), before, after);
     assert kinds(breakdown) == ["removed:hotel", "added:hotel"];
     assert breakdown.lines[0].change_cents is None and "cancellation terms" in breakdown.lines[0].note;
@@ -181,7 +181,7 @@ test "a removed item with an unknown planned cost is not counted as zero" {
 test "a known refund estimate is shown but still not subtracted" {
     before = replan_demo_items();
     before[2]["paid"] = 1;
-    after = with_changes(before, {"hotel": {"title": "Mock guesthouse", "cost_cents": 8000, "paid": 0}});
+    after = with_changes(before, {"hotel": {"title": "Guesthouse", "cost_cents": 8000, "paid": 0}});
     breakdown = explain_cost_change(replan_demo_trip(), before, after, {"hotel": 12000});
     assert breakdown.lines[1].kind == "refund" and breakdown.lines[1].amount_cents == 12000;
     assert breakdown.lines[1].change_cents == 0;
@@ -193,7 +193,7 @@ test "removed items, added items and fees each get a line" {
     before[5]["paid"] = 1;    # harbor walk already paid
     after = [item for item in replan_demo_items() if item["id"] not in ["dinner", "walk"]];
     extra = copy.deepcopy(before[0]);
-    extra.update({"id": "gallery", "title": "Mock indoor gallery", "category": "activity", "cost_cents": 1000});
+    extra.update({"id": "gallery", "title": "Indoor gallery", "category": "activity", "cost_cents": 1000});
     after.append(extra);
     breakdown = explain_cost_change(replan_demo_trip(), before, after,
         fees=[{"title": "Change fee", "cost_cents": 500, "item_id": "car"}]);
@@ -214,13 +214,13 @@ test "an item that only moves to a new time gets no line" {
 
 test "an unknown cost stays unknown and is never counted as zero" {
     before = replan_demo_items();
-    after = with_changes(before, {"dinner": {"title": "Mock late-hours cafe", "cost_cents": None}});
+    after = with_changes(before, {"dinner": {"title": "Late-hours cafe", "cost_cents": None}});
     breakdown = explain_cost_change(replan_demo_trip(), before, after);
     assert breakdown.lines[1].kind == "added" and breakdown.lines[1].change_cents is None;
     assert breakdown.projected_total_cents is None and breakdown.difference_cents is None;
     # The known part: 705 minus the 45 dinner. The real total is at least this.
     assert breakdown.projected_known_cents == 66000;
-    assert breakdown.unknown_costs == ["Mock late-hours cafe"];
+    assert breakdown.unknown_costs == ["Late-hours cafe"];
 
     unknown_fee = explain_cost_change(replan_demo_trip(), before, before, fees=[{"title": "Change fee", "cost_cents": None}]);
     assert unknown_fee.projected_total_cents is None and unknown_fee.projected_known_cents == 70500;
@@ -254,7 +254,7 @@ test "bad input is rejected with a clear error" {
     assert "not a paid item being replaced or removed" in error_for(items, items, {"car": 100});
     paid = copy.deepcopy(items);
     paid[1]["paid"] = 1;
-    after = with_changes(paid, {"car": {"title": "Mock taxi", "cost_cents": 5500, "paid": 0}});
+    after = with_changes(paid, {"car": {"title": "Taxi", "cost_cents": 5500, "paid": 0}});
     assert error_for(paid, after, {"car": 9001}) == "The refund estimate for car is more than was paid";
     assert rejected(paid, after, {"car": -5});
     assert not rejected(paid, after, {"car": 9000});
@@ -274,7 +274,7 @@ test "the trip, items, refunds and fees are not changed" {
     trip = replan_demo_trip();
     before = replan_demo_items();
     before[2]["paid"] = 1;
-    after = with_changes(before, {"hotel": {"title": "Mock guesthouse", "cost_cents": 8000, "paid": 0}});
+    after = with_changes(before, {"hotel": {"title": "Guesthouse", "cost_cents": 8000, "paid": 0}});
     refunds = {"hotel": 5000};
     fees = [{"title": "Change fee", "cost_cents": 500}];
     snapshot = json.dumps([trip, before, after, refunds, fees], sort_keys=True);

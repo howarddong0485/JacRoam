@@ -18,15 +18,29 @@ def:pub assistantError(error: any) -> str {
     return "The request could not be completed. Reload the conversation and try again." if "Function " in text else text;
 }
 
-# The server splits model text into plain and https link segments. They render
-# as text nodes and anchors, so markup in model output is shown, never run.
+# The server splits model text into blocks of plain, bold and https link segments.
+# They render as text nodes, <strong> and anchors, so markup in model output is shown, never run.
+def inlineParts(parts: any) -> any {
+    return [(<span key={str(index)} className={"message-link" + (" is-bold" if part.get("bold", False) else "")}><a href={part["url"]} target="_blank" rel="noopener noreferrer nofollow"
+            data-cited={part["cited"]} title={"Cited web source" if part["cited"] else "Written by the assistant; not one of the cited web sources"}>{part["text"]}</a>
+            {(<small>{" (" + part["site"] + ")"}</small>) if part["show_site"] else None}</span>)
+        if part.get("url", "").startswith("https://") else (<strong key={str(index)}>{part["text"]}</strong>) if part.get("bold", False)
+        else <span key={str(index)}>{part["text"]}</span> for (index, part) in enumerate(parts)];
+}
+
 def linkedText(parts: any, text: str) -> any {
     # An empty list is truthy in the compiled JavaScript, so check the length.
     if not parts or len(parts) == 0 { return text; }
-    return [(<span key={str(index)} className="message-link"><a href={part["url"]} target="_blank" rel="noopener noreferrer nofollow"
-            data-cited={part["cited"]} title={"Cited web source" if part["cited"] else "Written by the assistant; not one of the cited web sources"}>{part["text"]}</a>
-            {(<small>{" (" + part["site"] + ")"}</small>) if part["show_site"] else None}</span>)
-        if part.get("url", "").startswith("https://") else <span key={str(index)}>{part["text"]}</span> for (index, part) in enumerate(parts)];
+    return inlineParts(parts);
+}
+
+def richText(blocks: any, parts: any, text: str) -> any {
+    if not blocks or len(blocks) == 0 { return linkedText(parts, text); }
+    return [(<ul key={str(index)}>{[<li key={str(row)}>{inlineParts(line)}</li> for (row, line) in enumerate(block["lines"])]}</ul>) if block["kind"] == "ul"
+        else (<ol key={str(index)} start={block["start"]}>{[<li key={str(row)}>{inlineParts(line)}</li> for (row, line) in enumerate(block["lines"])]}</ol>) if block["kind"] == "ol"
+        else (<p key={str(index)} className="message-heading">{inlineParts(block["lines"][0])}</p>) if block["kind"] == "heading"
+        else <p key={str(index)}>{[<span key={str(row)}>{inlineParts(line)}{(<br/>) if row < len(block["lines"]) - 1 else None}</span> for (row, line) in enumerate(block["lines"])]}</p>
+        for (index, block) in enumerate(blocks)];
 }
 
 def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int = 0,
@@ -148,7 +162,7 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
                 <article key={message["id"]} className={"chat-message " + message["role"]}>
                     <p className="message-author">{"YOU" if message["role"] == "user" else "JACROAM ASSISTANT"}
                         <span>{message.get("mode", "ask")}</span></p>
-                    <div className="message-text">{linkedText(message.get("segments", []), message["text"])}</div>
+                    <div className={"message-text" + (" message-rich" if len(message.get("blocks", [])) > 0 else "")}>{richText(message.get("blocks", []), message.get("segments", []), message["text"])}</div>
                     {[<div className="map-saved-flight" key={str(actionIndex)}><strong>{action["title"]}</strong>
                         {(<p role="status">Location / track saved to this trip.</p>) if action.get("confirmed", False) else
                             <div>{[<button type="button" className="map-list-row" disabled={busy or externalBusy or message.get("stale", False)} key={str(choiceIndex)}
@@ -165,7 +179,7 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
                             {(<a className="chat-source-copy" href={source["copy_url"]} target="_blank" rel="noopener noreferrer nofollow">{source["copy_label"]}</a>) if source["copy_url"].startswith("https://") else None}
                         </div> for source in message.get("source_links", []) if source["url"].startswith("https://")
                     ]}</div>) if len(message.get("source_links", [])) > 0 else None}
-                    {(<details className="chat-research"><summary>Search notes & citations</summary><p className="message-text">{linkedText(message.get("research_segments", []), message["research"])}</p></details>) if message.get("research", "") else None}
+                    {(<details className="chat-research"><summary>Search notes & citations</summary><div className={"message-text" + (" message-rich" if len(message.get("research_blocks", [])) > 0 else "")}>{richText(message.get("research_blocks", []), message.get("research_segments", []), message["research"])}</div></details>) if message.get("research", "") else None}
                 </article> for message in data.get("messages", [])
             ]}
             {(<article className="chat-message user"><p className="message-author">YOU</p><p className="message-text">{pendingText}</p></article>) if pendingText else None}
@@ -175,15 +189,15 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
         <div className="chat-composer">
             {(<p className="chat-error" role="alert">{failure}</p>) if failure else None}
             <form onSubmit={send}>
-                <label htmlFor="ai-mode">What would you like to do?</label>
+                <label className="sr-only" htmlFor="ai-mode">What would you like to do?</label>
                 <select id="ai-mode" value={mode} disabled={busy} onChange={lambda (e: ChangeEvent) { mode = e.target.value; }}>
                     <option value="ask">Ask a question</option><option value="plan">Plan my trip</option>
                     <option value="backup">Prepare alternatives</option><option value="replan">Replan a change</option><option value="edit">Edit trip details</option>
                 </select>
                 <label className="sr-only" htmlFor="ai-message">Message the travel assistant</label>
-                <textarea id="ai-message" value={text} rows={3} maxLength={4000} disabled={busy}
+                <textarea id="ai-message" value={text} rows={2} maxLength={4000} disabled={busy}
                     placeholder="Type your question or request…" onChange={lambda (e: ChangeEvent) { text = e.target.value; }}/>
-                <div className="composer-actions"><label className="search-toggle"><input type="checkbox" checked={search} disabled={busy}
+                <div className="composer-actions"><label className="search-toggle" title="Web search checks live sources and prices. Without it, answers are faster but use estimated prices."><input type="checkbox" checked={search} disabled={busy}
                     onChange={lambda (e: ChangeEvent) {
                         search = e.target.checked;
                         try { browser.sessionStorage.setItem(searchKey, "on" if e.target.checked else "off"); } except Exception {}
@@ -191,8 +205,7 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
                     <button className="primary" type="submit" disabled={busy or externalBusy or loading or not text.strip() or not (apiKey or data.get("config", {}).get("configured", False))}>
                         {"Working…" if busy else "Send ↗"}</button></div>
             </form>
-            <small>Without web search, drafts are faster but use estimated prices.</small>
-            <small>Chat never books or pays. Review plan drafts and track matches; unique place coordinates can be saved automatically.</small>
+            <small>{"Faster without web search, but prices are estimated. " if not search else ""}Chat never books or pays; you review every change.</small>
         </div>
     </aside>
 }

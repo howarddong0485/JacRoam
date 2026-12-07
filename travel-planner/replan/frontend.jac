@@ -188,7 +188,7 @@ def:pub ReplanPanel(trip_id: str, currency: str, onApplied: any) -> JsxElement {
             for b in result.get("blockers", [])]}</section>) if len(result.get("blockers", [])) > 0 else None}
         {(<div className="replan-results-heading"><p className="eyebrow">STEP 2</p><h2>Compare revised plans</h2><p>Your itinerary changes only when you accept a plan.</p></div>) if len(result["proposals"]) > 0 else None}
         <div className="replan-proposals">{[
-            <article className="card proposal-card" key={p["id"]}><p className="eyebrow">{p["mode"] + " · MOCK BACKUP COMBINATION"}</p><h3>{p["title"]}</h3>
+            <article className="card proposal-card" key={p["id"]}><p className="eyebrow">{("AI pick" if p["mode"] == "llm" else "Your combination" if p["mode"] == "custom" else "Suggested") + " · simulated backups"}</p><h3>{p["title"]}</h3>
                 <div className="proposal-metrics"><p><small>Projected trip cost</small><strong>{amount(p["projected_total_cents"])}</strong></p><p><small>New replacement purchases</small><strong>{amount(p["replacement_cash_cents"])}</strong></p><p><small>Prior paid costs retained</small><strong>{amount(p["retained_paid_cents"])}</strong></p></div>
                 <p className="section-caption">{p["refund_note"]}</p>
                 <ul className="proposal-changes">{[<li key={change["item_id"]}><strong>{change["before"]["title"] + " → " + change["after"]["title"]}</strong><span>{change["before"]["date"] + " " + change["before"]["time"] + " → " + change["after"]["date"] + " " + change["after"]["time"]}</span><small>{change["reason"]}</small></li> for change in p["changes"]]}</ul>

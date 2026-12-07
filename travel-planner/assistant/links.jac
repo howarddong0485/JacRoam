@@ -172,10 +172,72 @@ def segments(text: any, sources: any = None) -> list[dict[str, any]] {
     return parts;
 }
 
+glob LIST_ITEM = re.compile(r"^[ \t]{0,3}(?:[-*•]|(\d{1,3})[.)])[ \t]+(.+)$");
+glob HEADING = re.compile(r"^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t#]*$");
+glob RULE = re.compile(r"^[ \t]{0,3}(?:-[ \t]*){3,}$|^[ \t]{0,3}(?:\*[ \t]*){3,}$|^[ \t]{0,3}(?:_[ \t]*){3,}$");
+
+"""Segments for one line, with spans between paired ** markers marked bold.
+
+An unpaired ** stays as literal text, so a stray marker never bolds the rest of the line.
+"""
+def inline(line: str, sources: any = None) -> list[dict[str, any]] {
+    parts = segments(line, sources);
+    markers = sum(part["text"].count("**") for part in parts if "url" not in part);
+    usable = markers - markers % 2;
+    result: list[dict[str, any]] = []; bold = False; seen = 0;
+    for part in parts {
+        if "url" in part { result.append({**part, "bold": bold}); continue; }
+        pieces = part["text"].split("**");
+        for (index, piece) in enumerate(pieces) {
+            if index > 0 {
+                if seen < usable { bold = not bold; seen += 1; }
+                else { piece = "**" + piece; }
+            }
+            if piece { result.append({"text": piece, "bold": bold}); }
+        }
+    }
+    return result;
+}
+
+"""Split model text into paragraphs, bullet and numbered lists, and headings.
+
+Each block holds lines of inline segments. Only this structure is rendered: model text
+is never treated as HTML, and any other Markdown stays as written.
+"""
+def blocks(text: any, sources: any = None) -> list[dict[str, any]] {
+    if not isinstance(text, str) or not text { return []; }
+    result: list[dict[str, any]] = []; current: dict[str, any] | None = None;
+    for raw in text.replace("\r\n", "\n").split("\n") {
+        line = raw.rstrip();
+        if not line.strip() or RULE.match(line) { current = None; continue; }
+        heading = HEADING.match(line); item = LIST_ITEM.match(line);
+        if heading {
+            result.append({"kind": "heading", "start": 1, "lines": [inline(heading[1], sources)]}); current = None;
+        } elif item {
+            kind = "ol" if item[1] else "ul";
+            if current is None or current["kind"] != kind {
+                current = {"kind": kind, "start": int(item[1]) if item[1] else 1, "lines": []}; result.append(current);
+            }
+            current["lines"].append(inline(item[2].strip(), sources));
+        } elif current is not None and current["kind"] in ("ul", "ol") and raw[:1] in (" ", "\t") {
+            # An indented line continues the list item above it.
+            current["lines"][-1].extend([{"text": " ", "bold": False}] + inline(line.strip(), sources));
+        } else {
+            if current is None or current["kind"] != "p" {
+                current = {"kind": "p", "start": 1, "lines": []}; result.append(current);
+            }
+            current["lines"].append(inline(line, sources));
+        }
+    }
+    return result;
+}
+
 """Link display fields added to a stored assistant message when it is read."""
 def message_links(message: dict[str, any]) -> dict[str, any] {
     sources = message.get("sources", []);
     return {"segments": segments(message.get("text", ""), sources),
         "research_segments": segments(message.get("research", ""), sources),
+        "blocks": blocks(message.get("text", ""), sources),
+        "research_blocks": blocks(message.get("research", ""), sources),
         "source_links": cited(sources)};
 }

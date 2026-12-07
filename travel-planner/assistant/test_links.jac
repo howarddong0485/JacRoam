@@ -6,7 +6,7 @@ import from uuid { uuid4 }
 import from unittest.mock { patch }
 import assistant.provider as provider;
 import server.main as service;
-import from assistant.links { segments, cited, safe_url, describe }
+import from assistant.links { segments, cited, safe_url, describe, blocks, inline }
 
 def links(parts: list[dict[str, any]]) -> list[str] {
     return [part["url"] for part in parts if "url" in part];
@@ -114,4 +114,37 @@ test "the model is asked to cite official primary pages directly" {
         assert "Prefer official primary sources" in transport.call_args[0][0]["instructions"];
         assert "rather than proxies, caches, archives or redirect links" in transport.call_args[0][0]["instructions"];
     }
+}
+
+def shown(line: list[dict[str, any]]) -> list[tuple[str, bool]] {
+    return [(part["text"], part["bold"]) for part in line];
+}
+
+test "replies split into paragraphs, lists and headings with paired bold markers" {
+    reply = "For **Monday, December 14**, rain is in the forecast.\nBest fits:\n\n"
+        + "- **Museum of Science**, 1 Science Park — opens at **9:00 a.m.**\n"
+        + "* [MFA](https://www.mfa.org/visit) is **fully accessible**\n  and has a cafe.\n\n"
+        + "### Next steps\n1. Check the dog policy\n2) Book a time slot\n---\nCost: 5 ** 2 is not bold.";
+    found = blocks(reply, [{"url": "https://www.mfa.org/visit", "title": "MFA"}]);
+    assert [block["kind"] for block in found] == ["p", "ul", "heading", "ol", "p"];
+    assert shown(found[0]["lines"][0]) == [("For ", False), ("Monday, December 14", True), (", rain is in the forecast.", False)];
+    assert shown(found[0]["lines"][1]) == [("Best fits:", False)];
+    assert shown(found[1]["lines"][0]) == [("Museum of Science", True), (", 1 Science Park — opens at ", False), ("9:00 a.m.", True)];
+    link = found[1]["lines"][1][0];
+    assert link["url"] == "https://www.mfa.org/visit" and link["cited"] and not link["bold"];
+    assert plain(found[1]["lines"][1]) == "MFA is fully accessible and has a cafe.";
+    assert shown(found[2]["lines"][0]) == [("Next steps", False)];
+    assert found[3]["start"] == 1 and [plain(line) for line in found[3]["lines"]] == ["Check the dog policy", "Book a time slot"];
+    assert plain(found[4]["lines"][0]) == "Cost: 5 ** 2 is not bold." and not any(part["bold"] for part in found[4]["lines"][0]);
+}
+
+test "bold can wrap a link, and markup inside a reply still stays as text" {
+    wrapped = inline("See **[the MBTA](https://www.mbta.com/fares)** today", []);
+    assert [part.get("url", "") for part in wrapped] == ["", "https://www.mbta.com/fares", ""];
+    assert wrapped[1]["bold"] and not wrapped[0]["bold"] and not wrapped[2]["bold"];
+    unsafe = blocks("**<img src=x onerror=alert(1)>** and [run](javascript:alert(1))");
+    assert shown(unsafe[0]["lines"][0]) == [("<img src=x onerror=alert(1)>", True), (" and [run](javascript:alert(1))", False)];
+    assert blocks("") == [] and blocks(None) == [] and blocks("\n\n") == [];
+    numbered = blocks("3. Third\n4. Fourth");
+    assert numbered[0]["kind"] == "ol" and numbered[0]["start"] == 3;
 }

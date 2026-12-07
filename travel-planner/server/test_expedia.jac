@@ -4,6 +4,7 @@ import os;
 import json;
 import sqlite3;
 import tempfile;
+import from datetime { date, timedelta }
 import from unittest.mock { patch }
 import from jaclang.testing.testing { JacTestClient }
 import replan.expedia as planner;
@@ -21,7 +22,9 @@ test "Expedia endpoint computes drafts without altering any trip records" {
                 trip_id = client.post("/function/replan_demo", json={"workspace_key":TEST_WORKSPACE}).data["result"]["trip_id"];
                 before = client.post("/function/replan_state", json={"workspace_key":TEST_WORKSPACE, "trip_id": trip_id}).data["result"];
                 hotel = next(i for i in before["items"] if i["category"] == "stay");
-                args = {"trip_id": trip_id, "item_id": hotel["id"], "checkout": "2026-11-03", "property_ids": ["19248"], "occupancy": "2", "country": "US", "mode": "backup", "kind": "interrupted", "delay_minutes": 0};
+                # The demo starts two weeks after today, so check out two days after its stay.
+                checkout = (date.fromisoformat(hotel["date"]) + timedelta(days=2)).isoformat();
+                args = {"trip_id": trip_id, "item_id": hotel["id"], "checkout": checkout, "property_ids": ["19248"], "occupancy": "2", "country": "US", "mode": "backup", "kind": "interrupted", "delay_minutes": 0};
                 with patch.object(planner, "search_hotels", return_value=shopping_fixture()) {
                     response = client.post("/function/preview_expedia_hotels", json={"workspace_key":TEST_WORKSPACE, **args});
                     assert response.ok, str(response);
@@ -56,7 +59,7 @@ test "trip edits during provider search invalidate the preview" {
                 }
                 with patch.object(planner, "search_hotels", side_effect=changed) {
                     response = client.post("/function/preview_expedia_hotels", json={"workspace_key":TEST_WORKSPACE, "trip_id": trip_id,
-                        "item_id": hotel["id"], "checkout": "2026-11-03", "property_ids": ["19248"], "occupancy": "2", "country": "US", "mode": "backup", "kind": "interrupted", "delay_minutes": 0});
+                        "item_id": hotel["id"], "checkout": (date.fromisoformat(hotel["date"]) + timedelta(days=2)).isoformat(), "property_ids": ["19248"], "occupancy": "2", "country": "US", "mode": "backup", "kind": "interrupted", "delay_minutes": 0});
                     assert not response.ok;
                     assert "Trip changed" in str(response.data);
                 }

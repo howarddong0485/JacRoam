@@ -9,7 +9,8 @@ import assistant.provider as provider;
 with entry {
     id = api.save_trip(TEST_WORKSPACE, "Chat links browser regression", "Boston", "2031-03-01", "2031-03-02", "USD", "500").id;
     reply = {"answer": "Take the Silver Line SL1 ([mbta.com](https://www.mbta.com/schedules/741/line?utm_source=openai)). "
-            + "Fares: https://www.mbta.com/fares. Not a link: [run](javascript:alert(1)) and <img src=x onerror=\"document.title='owned'\">.",
+            + "Fares: https://www.mbta.com/fares. Not a link: [run](javascript:alert(1)) and <img src=x onerror=\"document.title='owned'\">."
+            + "\n\n**Pay the SL1 fare** with a CharlieCard.\n- Board at **Terminal B**\n- Ride to South Station",
         "research": "Logan Express notes: [Massport](https://www.massport.com/logan-airport/to-and-from-logan/transportation-options/logan-express).",
         "sources": [{"url": "https://r.jina.ai/https://www.mbta.com/schedules/741/line", "title": "SL1 schedule"},
             {"url": "https://www.mbta.com/fares?utm_source=openai", "title": "MBTA fares"},

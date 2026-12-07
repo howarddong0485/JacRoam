@@ -94,7 +94,7 @@ const shots = process.env.TRAVEL_MAP_SCREENSHOTS;
     await proposal.getByText('2027-02-05 08:00 → 2027-02-05 08:30').waitFor();
     assert.equal(await page.locator('.replan-blockers').count(), 0);
     await proposal.getByRole('button', {name: 'Accept revised plan'}).click();
-    await page.getByText(/Revised mock plan applied/).waitFor();
+    await page.getByText(/Revised plan applied/).waitFor();
 
     // The accepted delay survives a reload with both local times updated, and the same start stays open.
     await page.reload();
