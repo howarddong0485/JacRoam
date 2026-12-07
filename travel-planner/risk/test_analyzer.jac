@@ -1,4 +1,7 @@
 """RiskAnalyzer tests against the shared demo fixture and focused variations of it."""
+import from risk.analyzer { analyze_trip }
+import from risk.config { RiskConfig }
+import from schema.risk { RiskFlag, SEVERITY_RANK }
 import os;
 import json;
 import from schema.common { to_plain }

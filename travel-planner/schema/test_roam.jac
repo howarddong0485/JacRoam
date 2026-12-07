@@ -1,4 +1,6 @@
 """Roam adapter tests using records shaped like server/main.jac ItemView JSON."""
+import from schema.roam { graph_from_roam }
+import from schema.itinerary { ItineraryNode, ItineraryGraph, NodeKind, BookingStatus }
 
 glob TRIP: dict[str, any] = {"id": "t1", "title": "Kyoto week", "destination": "Kyoto, Japan", "currency": "JPY"};
 

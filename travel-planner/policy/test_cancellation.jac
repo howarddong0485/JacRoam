@@ -1,4 +1,7 @@
 """Cancellation tracking tests with a fixed clock and hand-checkable amounts."""
+import from policy.cancellation { CancelState, evaluate_cancellation, refund_amount }
+import from schema.itinerary { ItineraryNode }
+import from schema.policy { RefundPolicy, CancellationTier, RefundForm }
 import from schema.common { parse_instant }
 import from schema.itinerary { NodeKind, BookingStatus }
 

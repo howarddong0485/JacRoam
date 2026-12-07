@@ -28,6 +28,10 @@ step() {
 }
 
 cd "$roam_root/travel-planner"
+# A *.test.jac file is compiled into its module every time the app starts, which slows
+# hosted previews past their start-up limit. Put tests in test_*.jac files instead.
+roam_annexes="$(find . -name '*.test.jac' -not -path './.jac/*' -not -path './node_modules/*')"
+[[ -z "$roam_annexes" ]] || { printf 'Rename these test annexes to test_*.jac:\n%s\n' "$roam_annexes" >&2; exit 1; }
 step version "$roam_jac" --version
 step check "$roam_jac" check --nowarn
 step tests "$roam_jac" test server/ backup/ planning/ profile/ filter/ budget/ schema/ policy/ risk/ assistant/ journey/ itinerary/test_map_locations.jac itinerary/test_place_query.jac itinerary/test_city_aliases.jac itinerary/test_place_photos.jac tools/test_flights.jac

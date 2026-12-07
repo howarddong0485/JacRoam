@@ -1,4 +1,5 @@
 """Delay impact tests on the shared demo trip (flight DTW to DEN, car pickup, hotel, dinner)."""
+import from risk.delay { DelayEffect, DelayImpact, delay_impact }
 import os;
 import json;
 import from schema.bundle { load_bundle, bundle_from_dict }
