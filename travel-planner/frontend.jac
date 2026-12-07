@@ -412,7 +412,7 @@ def:pub app -> JsxElement {
                     <div><span className="stat-icon">$</span><p><strong>{money(total, current.currency)}</strong><small>planned cost</small></p></div>
                     <div><span className="stat-icon">◎</span><p><strong>{money(current.budget_cents - total, current.currency) if current.budget_cents else "No budget yet"}</strong><small>{"budget remaining" if current.budget_cents else "set one in Edit trip"}</small></p></div>
                 </section>
-                {(<TripAlerts key={selected + ":" + str(len(items)) + ":" + str(total)} trip_id={selected} disabled={busy or loading}
+                {(<TripAlerts key={selected} trip_id={selected} items={items} disabled={busy or loading}
                     onAlternatives={lambda (risk_id: str) { backupMode = "check"; chooseTab("backups"); }}/>) if loadedTrip == selected and not loading else None}
                 <nav className="trip-workflow ai-workflow" aria-label="Planning workflow">
                     <button type="button" data-active={tab == "planner"} disabled={busy or loading} onClick={lambda { chooseTab("planner"); }}>

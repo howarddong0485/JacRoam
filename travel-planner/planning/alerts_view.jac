@@ -2,20 +2,31 @@
 import from workspace { workspaceKey }
 import from server.main { trip_alerts }
 
-def:pub TripAlerts(trip_id: str, onAlternatives: any, disabled: bool = False) -> JsxElement {
+def:pub TripAlerts(trip_id: str, items: any, onAlternatives: any, disabled: bool = False) -> JsxElement {
     browser: any = window;
-    has alerts: list[dict[str, any]] = [], hidden: list[str] = [], open: str = "";
+    has alerts: list[dict[str, any]] = [], hidden: list[str] = [], open: str = "", failure: bool = False,
+        sequence: Ref[int] = Ref(0);
     storeKey = "jacroam.dismissed-alerts." + trip_id;
-    async can with entry {
-        try { hidden = browser.JSON.parse(browser.localStorage.getItem(storeKey) or "[]"); } except Exception { hidden = []; }
-        try { alerts = await trip_alerts(workspace_key=await workspaceKey(), trip_id=trip_id); } except Exception { alerts = []; }
+    async def load -> None {
+        sequence.current += 1; request = sequence.current;
+        try {
+            fresh = await trip_alerts(workspace_key=await workspaceKey(), trip_id=trip_id);
+            if request == sequence.current { alerts = fresh; failure = False; }
+        } except Exception { if request == sequence.current { failure = True; } }
     }
+    can with entry {
+        try { hidden = browser.JSON.parse(browser.localStorage.getItem(storeKey) or "[]"); } except Exception { hidden = []; }
+    }
+    # Any saved change to the itinerary (rename, reschedule, accept a plan) reloads the alerts.
+    can with [trip_id, items] entry { load(); }
     def dismiss(key: str) -> None {
         hidden = hidden + [key];
         try { browser.localStorage.setItem(storeKey, browser.JSON.stringify(hidden)); } except Exception {}
     }
     visible = [alert for alert in alerts if alert["signature"] not in hidden];
-    <section className="trip-alerts" aria-label="Trip alerts" hidden={len(visible) == 0}>
+    <section className="trip-alerts" aria-label="Trip alerts" hidden={len(visible) == 0 and not failure}>
+        {(<p className="alert-failure" role="status">Couldn't check this trip for risks just now.
+            <button type="button" className="text-button" onClick={load}>Try again</button></p>) if failure else None}
         {[<article className="alert-card" key={alert["signature"]} data-tone={alert["status"]}>
             <span className="alert-icon" aria-hidden="true">{"☂" if "weather" in alert["category"] else "!"}</span>
             <div className="alert-body">

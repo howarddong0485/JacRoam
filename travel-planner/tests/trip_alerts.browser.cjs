@@ -30,8 +30,22 @@ const app = process.env.TRAVEL_APP_URL || 'http://127.0.0.1:8000';
     await page.getByRole('heading', {name: 'Backup plans', exact: true}).waitFor();
     check(await page.getByRole('button', {name: /Check my trip/}).getAttribute('aria-pressed') === 'true', 'See alternatives opens Check my trip');
     await page.getByRole('button', {name: 'AI planner', exact: true}).click();
-    await card.getByRole('button', {name: /Dismiss alert/}).click();
-    check(await alerts.isHidden(), 'dismissing the only alert hides the alert area');
+    // Renaming the affected item, without changing counts or costs, reloads the alert.
+    await page.getByRole('button', {name: 'Itinerary', exact: true}).click();
+    await page.getByRole('group', {name: 'Itinerary view'}).getByRole('button', {name: 'List', exact: true}).click();
+    await page.locator('.travel-item').filter({hasText: 'Outdoor garden visit'}).first().getByRole('button', {name: 'Edit', exact: true}).click();
+    await page.locator('#item-title').fill('Outdoor garden tour');
+    await page.getByRole('button', {name: 'Save changes', exact: true}).click();
+    await page.locator('.travel-item').filter({hasText: 'Outdoor garden tour'}).first().waitFor();
+    await page.getByRole('button', {name: 'AI planner', exact: true}).click();
+    await page.waitForFunction(() => /Outdoor garden tour/.test(document.querySelector('.alert-card .alert-items')?.textContent || ''));
+    check(true, 'renaming the affected item refreshes the alert');
+    // A renamed stop also loses its confirmed hours, which adds an unconfirmed alert; dismiss every alert.
+    while (await alerts.locator('.alert-card').count() > 0) {
+      await alerts.locator('.alert-card').first().getByRole('button', {name: /Dismiss alert/}).click();
+    }
+    await alerts.waitFor({state: 'hidden', timeout: 5000}).catch(() => {});
+    check(await alerts.isHidden(), 'dismissing every alert hides the alert area: ' + await alerts.innerText().catch(() => ''));
     await page.reload();
     await page.getByRole('heading', {name: 'Integrated weather demo'}).waitFor();
     await page.waitForTimeout(1500);
