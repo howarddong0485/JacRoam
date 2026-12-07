@@ -550,6 +550,13 @@ test "trip setup answers validate, save pace and pets, and reach the assistant p
         with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, "relax", "couple", False, True, False, "", stale); }
         assert service.trip_setup(TEST_WORKSPACE, id)["preferences"]["pace"] == "intense" and service.trip_setup(TEST_WORKSPACE, id)["travelers"] == "family";
         state = service.assistant_state(TEST_WORKSPACE, id);
+        # Two forms opened at the same version with different answers but the same pace and pets: the second is refused.
+        opened = service.trip_setup(TEST_WORKSPACE, id)["trip_version"];
+        service.save_trip_setup(TEST_WORKSPACE, id, "intense", "couple", False, True, False, "comfort", opened);
+        with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, "intense", "group", False, True, False, "budget", opened); }
+        assert service.trip_setup(TEST_WORKSPACE, id)["travelers"] == "couple";
+        service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget", service.trip_setup(TEST_WORKSPACE, id)["trip_version"]);
+        state = service.assistant_state(TEST_WORKSPACE, id);
         with patch.object(provider, "generate", return_value={"answer": "Ready", "plans": [], "sources": []}) as model {
             service.assistant_chat(TEST_WORKSPACE, id, "Plan my trip", "plan", False, str(uuid4()));
             context = model.call_args[0][0];

@@ -137,9 +137,10 @@ def:pub save_trip_setup(workspace_key: str, trip_id: str, pace: str, travelers: 
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
     try {
         answers = ai_setup.clean(travelers, children, pets, step_free, budget_style);
-        # The version the form loaded with: a pace or pet change made elsewhere since then is not overwritten.
-        ai_preferences.save(conn, trip_id, pets, pace, expected_version);
+        # One transaction checks the version the form loaded with and writes both the preferences and the
+        # answers, so a change made elsewhere since then (or a concurrent save) is refused, not overwritten.
         conn.execute("BEGIN IMMEDIATE");
+        ai_preferences.save(conn, trip_id, pets, pace, expected_version, True);
         ai_setup.save(conn, trip_id, answers);
         conn.commit();
         return ai_setup.read(conn, trip_id);
