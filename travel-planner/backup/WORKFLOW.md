@@ -128,13 +128,13 @@ Local runtime: Jac 0.37.21. Manifest-pinned 0.37.23 and clean-install CI are not
 verified in this environment.
 
 ```sh
-jac test server/main.test.jac server/test_backup.jac server/test_validation.jac server/test_refresh.jac server/test_history.jac server/test_backup_workflow.jac backup/test_planner.jac backup/test_validation.jac backup/test_refresh.jac backup/test_history.jac backup/test_changes.jac backup/test_workflow.jac
+jac test server/test_main.jac server/test_backup.jac server/test_validation.jac server/test_refresh.jac server/test_history.jac server/test_backup_workflow.jac backup/test_planner.jac backup/test_validation.jac backup/test_refresh.jac backup/test_history.jac backup/test_changes.jac backup/test_workflow.jac
 jac check --nowarn
 jac build backup_refresh --as client
 ```
 
 The combined suite has **105 passes and one existing MockLLM selection failure**
-in `server/main.test.jac`. All 12 new workflow tests pass. They cover candidate
+in `server/test_main.jac`. All 12 new workflow tests pass. They cover candidate
 identity, exclusions, initial versus refreshed validation, serialization, missing
 provider IDs, incomplete saved records, immutable travel data, request retries,
 revision conflicts, history isolation and trip edits. The concurrent-edit test

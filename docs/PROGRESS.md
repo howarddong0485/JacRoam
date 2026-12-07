@@ -340,7 +340,7 @@ The application includes the following documented checks, run from `travel-plann
 
 ```sh
 jac check --nowarn
-jac test server/main.test.jac
+jac test server/test_main.jac
 jac test backup/test_planner.jac
 jac test server/test_backup.jac
 jac test backup/test_validation.jac

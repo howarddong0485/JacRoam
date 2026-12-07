@@ -292,7 +292,7 @@ The script creates and deletes its own synthetic trips. It checks both scenarios
 | Service | `server/main.jac` | Shared trip/item API, validation, and SQLite storage |
 | CLI | `cli/main.jac` | Terminal commands using the same service |
 | Standalone backup validation | `backup/validation.jac`, `backup/validation_models.jac`, `backup/validation_fixtures.jac`, `backup/validation_demo.jac`, `backup/validation_frontend.jac` | Synthetic full-itinerary checks, CLI and read-only lab from PR #23 |
-| Tests | `server/main.test.jac`, `backup/test_planner.jac`, `backup/test_validation.jac`, `server/test_backup.jac`, `server/test_validation.jac`, `tests/backup_preview.browser.cjs` | Service regressions, draft screening, full-itinerary validation, read-only storage checks, and browser states/expiry |
+| Tests | `server/test_main.jac`, `backup/test_planner.jac`, `backup/test_validation.jac`, `server/test_backup.jac`, `server/test_validation.jac`, `tests/backup_preview.browser.cjs` | Service regressions, draft screening, full-itinerary validation, read-only storage checks, and browser states/expiry |
 | Configuration | `jac.toml` | Jac version, dependencies, and app declarations |
 
 ## Data and planning rules
@@ -311,7 +311,7 @@ Roam records your plans and booking details; it does not make reservations. This
 jac check --nowarn
 jac test budget/test_ledger.jac
 jac test budget/test_cost_changes.jac
-jac test server/main.test.jac
+jac test server/test_main.jac
 jac test backup/test_planner.jac
 jac test server/test_backup.jac
 jac test backup/test_validation.jac
