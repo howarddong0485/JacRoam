@@ -17,6 +17,7 @@ import from assistant.provider { configuration }
 import assistant.preferences as preferences;
 import from policy.review { saved_policy_reviews }
 import from assistant.links { message_links }
+import from assistant.places { place_suggestions }
 
 def now -> str { return datetime.now(timezone.utc).isoformat(); }
 
@@ -76,7 +77,10 @@ def read(conn: any, trip_id: str) -> dict[str, any] {
     for row in reversed(rows) {
         message = {"id": row["id"], "role": row["role"], "text": row["text"], "created": row["created"], **json.loads(row["payload"])};
         # Link segments are derived on read, so earlier replies get clickable links too.
-        if message["role"] == "assistant" { message.update(message_links(message)); }
+        if message["role"] == "assistant" {
+            message.update(message_links(message));
+            message["places"] = place_suggestions(message.get("text", ""), message.get("sources", []));
+        }
         messages.append(message);
     }
     drafts = [];
