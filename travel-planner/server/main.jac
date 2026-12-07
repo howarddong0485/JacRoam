@@ -645,6 +645,9 @@ def:pub review_backup_plan(workspace_key: str, trip_id: str, proposal_id: str, a
     finally { conn.close(); }
 }
 
+# Public Garden, a Back Bay dinner and a Copley hotel for the sample itinerary stops.
+glob SAMPLE_POINTS: dict[str, tuple[float, float]] = {"activity": (42.3541, -71.0704), "dinner": (42.3496, -71.0794), "hotel": (42.3470, -71.0752)};
+
 def:pub create_planning_demo(workspace_key: str, scenario: str = "rain") -> dict[str, any] {
     if scenario not in ("rain", "arrival_delay", "map") { raise ValueError("Choose rain, arrival_delay or map"); }
     now = clock(); map_demo = scenario == "map";
@@ -667,6 +670,14 @@ def:pub create_planning_demo(workspace_key: str, scenario: str = "rain") -> dict
         }
         for dependency in sample["dependencies"] {
             conn.execute("INSERT INTO dependencies VALUES (?,?,?,?)", (trip_id, mapping[dependency["prerequisite_id"]], mapping[dependency["dependent_id"]], dependency["buffer_minutes"]));
+        }
+        # Real Boston coordinates, so the sample stops appear on the map without a lookup.
+        for item in sample["items"] {
+            point = SAMPLE_POINTS.get(item["id"]);
+            if point {
+                conn.execute("INSERT INTO itinerary_place_details VALUES (?,?,?,1)", (mapping[item["id"]], item["location"],
+                    json.dumps({"latitude": point[0], "longitude": point[1], "photo_url": "", "photo_source": "", "checked_at": now.isoformat()})));
+            }
         }
         facts["items"] = {mapping[key]: value for (key, value) in facts["items"].items()};
         for route in facts["transfers"] { route["from_id"] = mapping[route["from_id"]]; route["to_id"] = mapping[route["to_id"]]; }

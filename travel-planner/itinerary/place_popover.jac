@@ -118,7 +118,7 @@ def:pub PlacePopover(trip_id: str, item: any, destination: str, disabled: bool,
     }}>
         <button type="button" id={control} className="text-button place-detail-button" disabled={disabled}
             aria-label={"Place details for " + item.title} aria-expanded={open} aria-controls={control + "-popup"}
-            onClick={toggle}>Place details</button>
+            title="Place details" onClick={toggle}><span aria-hidden="true">◎</span></button>
         {(<div id={control + "-popup"} className="place-popover" style={placement} role="dialog" aria-modal={False} aria-label={"Details for " + item.title}>
             <button type="button" id={control + "-close"} className="itinerary-chip place-popover-close"
                 aria-label="Close place details" onClick={close}>×</button>

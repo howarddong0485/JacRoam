@@ -33,7 +33,8 @@ const app = process.env.TRAVEL_APP_URL || 'http://127.0.0.1:8000';
     // Renaming the affected item, without changing counts or costs, reloads the alert.
     await page.getByRole('button', {name: 'Itinerary', exact: true}).click();
     await page.getByRole('group', {name: 'Itinerary view'}).getByRole('button', {name: 'List', exact: true}).click();
-    await page.locator('.travel-item').filter({hasText: 'Outdoor garden visit'}).first().getByRole('button', {name: 'Edit', exact: true}).click();
+    await page.locator('.travel-item').filter({hasText: 'Outdoor garden visit'}).first().getByRole('button', {name: 'Options for Outdoor garden visit', exact: true}).click();
+    await page.getByRole('group', {name: 'Manage Outdoor garden visit'}).getByRole('button', {name: 'Edit item', exact: true}).click();
     await page.locator('#item-title').fill('Outdoor garden tour');
     await page.getByRole('button', {name: 'Save changes', exact: true}).click();
     await page.locator('.travel-item').filter({hasText: 'Outdoor garden tour'}).first().waitFor();

@@ -119,6 +119,19 @@ test "sample demos start in the future and show sample names instead of placehol
     }
 }
 
+test "sample map stops have real coordinates so they appear without a lookup" {
+    with tempfile.TemporaryDirectory() as directory {
+        os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
+        trip = create_planning_demo(TEST_WORKSPACE, "map")["trip_id"];
+        state = load_trip_map(TEST_WORKSPACE, trip);
+        titles = {item.title: item.id for item in list_items(TEST_WORKSPACE, trip)};
+        for title in ["Outdoor garden visit", "Original dinner", "Evening hotel check-in"] {
+            pin = state["pins"][titles[title]];
+            assert 42.3 < pin["lat"] < 42.4 and -71.1 < pin["lon"] < -71.0, title;
+        }
+    }
+}
+
 test "trip overview alerts list the sample risks with their items and evidence" {
     with tempfile.TemporaryDirectory() as directory {
         os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
