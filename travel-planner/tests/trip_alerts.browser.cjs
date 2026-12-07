@@ -40,6 +40,8 @@ const app = process.env.TRAVEL_APP_URL || 'http://127.0.0.1:8000';
     await page.getByRole('button', {name: 'AI planner', exact: true}).click();
     await page.waitForFunction(() => /Outdoor garden tour/.test(document.querySelector('.alert-card .alert-items')?.textContent || ''));
     check(true, 'renaming the affected item refreshes the alert');
+    const unconfirmed = alerts.locator('.alert-card[data-tone="unresolved"]').first();
+    check(await unconfirmed.getByRole('button', {name: /Confirm details/}).count() === 1, 'an unconfirmed alert asks to confirm details instead of offering alternatives');
     // A renamed stop also loses its confirmed hours, which adds an unconfirmed alert; dismiss every alert.
     while (await alerts.locator('.alert-card').count() > 0) {
       await alerts.locator('.alert-card').first().getByRole('button', {name: /Dismiss alert/}).click();

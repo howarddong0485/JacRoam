@@ -33,8 +33,10 @@ def:pub TripAlerts(trip_id: str, items: any, onAlternatives: any, disabled: bool
                 <p className="alert-when">{(alert["when"] + " · " if alert["when"] else "") + ("Detected risk" if alert["status"] == "flagged" else "Not confirmed yet")}</p>
                 <h3>{alert["summary"]}</h3>
                 {(<p className="alert-items">{"Affects " + alert["items"]}</p>) if alert["items"] else None}
+                {(<p className="alert-items">Confirm or update it in Check my trip before looking for alternatives.</p>) if alert["status"] != "flagged" else None}
                 <div className="alert-actions">
-                    <button type="button" className="primary" disabled={disabled} onClick={lambda { onAlternatives(alert["id"]); }}>See alternatives →</button>
+                    <button type="button" className="primary" disabled={disabled} onClick={lambda { onAlternatives(alert["id"]); }}>
+                        {"See alternatives →" if alert["status"] == "flagged" else "Confirm details →"}</button>
                     <button type="button" className="text-button" aria-expanded={open == alert["signature"]}
                         onClick={lambda { open = "" if open == alert["signature"] else alert["signature"]; }}>Why?</button>
                     <button type="button" className="text-button" aria-label={"Dismiss alert: " + alert["summary"]} onClick={lambda { dismiss(alert["signature"]); }}>Dismiss</button>
