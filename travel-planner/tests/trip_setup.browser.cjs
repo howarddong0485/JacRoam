@@ -93,7 +93,7 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     passed('skipping leaves the new trip on default preferences');
 
     await page.locator('.trip-card').filter({hasText: 'Setup questions trip'}).click();
-    await page.getByRole('button', {name: /^Edit trip/}).click();
+    await page.getByRole('button', {name: /^Edit trip/}).first().click();
     await page.getByRole('button', {name: 'Save changes'}).click();
     await page.getByText('Trip saved.').waitFor();
     assert.equal(await setup.count(), 0);
