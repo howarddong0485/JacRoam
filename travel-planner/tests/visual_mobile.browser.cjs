@@ -74,6 +74,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(!colors.map || colors.map === colors.list, 'the list and the map share the category colors');
     check(await page.locator('.trips-toggle').isHidden() && await page.locator('.tabs').evaluate(nav => getComputedStyle(nav).position !== 'fixed'),
       'the desktop layout keeps its sidebar and top tabs');
+    const stacked = await page.evaluate(() => {
+      const top = selector => document.querySelector(selector).getBoundingClientRect();
+      const plan = top('.new-trip'), tour = top('.sidebar-body .demo-trip'), list = top('.trip-list');
+      return tour.top >= plan.bottom && Math.abs(plan.width - list.width) < 2;
+    });
+    check(stacked, 'desktop sidebar controls stay stacked one per row at full width');
 
     // Phone width.
     await page.setViewportSize({width: 390, height: 844});
