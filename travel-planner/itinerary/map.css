@@ -274,11 +274,6 @@
 .map-track-credit { pointer-events:auto; color:#12667e; font-size:10px; }
 .map-stop-card .map-track-saved { color:#12667e; }
 .map-saved-flight { display:grid; gap:7px; padding:10px; border:1px solid #d7e6dd; border-radius:10px; background:#f3faf6; }
-@media(min-width:1001px) {
- .app-shell.with-assistant[data-map-focus="true"] { grid-template-columns:210px minmax(0,1fr); }
- .app-shell[data-map-focus="true"] > .chat-sidebar { display:none; }
- .app-shell[data-map-focus="true"] > .workspace { padding:0 32px; }
-}
 
 /* Keep estimated round-trip routes legible on the street basemap. */
 .trip-map-explorer { --trip-map-height:530px; }

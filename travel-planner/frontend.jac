@@ -42,7 +42,7 @@ def:pub app -> JsxElement {
         reviewRequest: any = None, itineraryPreview: any = None, reviewKey: Ref[int] = Ref(0),
         revisionNotice: str = "", revisionTimer: Ref[int] = Ref(0),
         railView: str = "auto", placeId: str = "", timelinePositions: Ref[any] = Ref({}),
-        mapChat: bool = False, mapApiKey: str = "", mapRevision: int = 0, itineraryView: str = "map", journeyData: any = {},
+        mapApiKey: str = "", mapRevision: int = 0, itineraryView: str = "map", journeyData: any = {},
         item_stop: str = "", item_leg: str = "", arrival_date: str = "", arrival_time: str = "", item_duration: str = "60";
 
     browser: any = window;
@@ -327,7 +327,7 @@ def:pub app -> JsxElement {
                             onSample={lambda { createIntegratedDemo("map"); }} onRouteChanged={lambda { return routeSaved(selected); }}/>
                     </div>) if current and loadedTrip == selected and (mapVisible or tab == "planner") else None;
 
-    <div className={"app-shell" + (" with-assistant" if current and not trip_form else "")} data-reviewing={bool(reviewRequest)} data-map-focus={mapVisible and not mapChat}>
+    <div className={"app-shell" + (" with-assistant" if current and not trip_form else "")} data-reviewing={bool(reviewRequest)}>
         <aside className="sidebar">
             <a className="brand" href="#"><span className="brand-icon">↗</span>JacRoam</a>
             <p className="brand-caption">Plan trips and handle disruptions.</p>
@@ -345,10 +345,13 @@ def:pub app -> JsxElement {
             <button type="button" className="text-button demo-trip" onClick={lambda { createIntegratedDemo("map"); }} disabled={busy or loading}>Explore a sample trip map ↗</button>
             <button type="button" className="text-button demo-trip" onClick={createDemo} disabled={busy or loading}>Walk through a flight delay ↗</button>
             <button type="button" className="text-button demo-trip" onClick={lambda { createIntegratedDemo("rain"); }} disabled={busy or loading}>Try backup plans for rain ↗</button>
-            <button type="button" className="text-button demo-trip" onClick={lambda { chooseTab("planner"); }} disabled={busy or loading or not selected}>✦ Open AI planner</button>
         </aside>
         <main className="workspace">
             <header className="topbar"><span/><div className="topbar-actions">
+                {(<button type="button" className="text-button assistant-jump" onClick={lambda {
+                    field: any = document.getElementById("ai-message");
+                    if field { field.scrollIntoView({"block": "center"}); field.focus(); }
+                }}>✦ Assistant</button>) if current and not trip_form else None}
                 <button type="button" className="text-button" onClick={refresh} disabled={busy or loading}>{"Refreshing…" if loading else "↻ Refresh"}</button>
                 <span className="avatar" title="Personal travel workspace">ZL</span></div></header>
             {(<div className="alert error" role="alert">{error}<button type="button" aria-label="Dismiss error" onClick={lambda { error = ""; }}>×</button></div>) if error else None}
@@ -411,18 +414,12 @@ def:pub app -> JsxElement {
                     <div><span className="stat-icon">$</span><p><strong>{money(total, current.currency)}</strong><small>planned cost</small></p></div>
                     <div><span className="stat-icon">◎</span><p><strong>{money(current.budget_cents - total, current.currency) if current.budget_cents else "No budget yet"}</strong><small>{"budget remaining" if current.budget_cents else "set one in Edit trip"}</small></p></div>
                 </section>
-                <nav className="trip-workflow ai-workflow" aria-label="Planning workflow">
-                    <button type="button" data-active={tab == "planner"} disabled={busy or loading} onClick={lambda { chooseTab("planner"); }}>
-                        <span className="workflow-number">✦</span><span><strong>Plan with AI</strong><small>Draft an itinerary, backups or fixes</small></span>
-                    </button>
-                    <button type="button" data-active={tab == "itinerary"} disabled={busy or loading} onClick={lambda { chooseTab("itinerary"); }}>
-                        <span className="workflow-number">◎</span><span><strong>Your itinerary</strong><small>View and edit saved plans</small></span>
-                    </button>
-                </nav></div>)}
+                </div>)}
                 <datalist id="journey-zones">{[<option key={zone} value={zone}/> for zone in ["America/Detroit", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Asia/Shanghai", "Asia/Seoul", "Asia/Singapore", "Australia/Sydney", "Pacific/Honolulu"]]}</datalist>
                 <nav className="tabs" aria-label="Travel sections">
                     {[<button type="button" key={value} data-active={tab == value} onClick={lambda { chooseTab(value); }} disabled={busy or loading}>
-                        {tabLabel(value)}</button> for value in ["planner", "journey", "itinerary", "backups"]]}
+                        {tabLabel(value)}{(<span className="tab-badge" title={str(len(pendingDrafts)) + " drafts to review"} aria-hidden="true">{str(len(pendingDrafts))}</span>) if value == "planner" and len(pendingDrafts) > 0 else None}</button>
+                        for value in ["planner", "journey", "itinerary", "backups"]]}
                     <span className="tabs-divider" aria-hidden="true"/>
                     {[<button type="button" key={value} data-group="secondary" data-active={tab == value} onClick={lambda { chooseTab(value); }} disabled={busy or loading}>
                         {tabLabel(value)}</button> for value in ["bookings", "packing", "budget"]]}
@@ -435,7 +432,6 @@ def:pub app -> JsxElement {
                         <button type="button" id="itinerary-view-list" aria-pressed={itineraryView == "list"}
                             onClick={lambda { chooseItineraryView("list"); }}>List</button>
                     </div>) if tab == "itinerary" else None}
-                    {(<button type="button" className="itinerary-chip" aria-pressed={mapChat} onClick={lambda { mapChat = not mapChat; }}>✦ Travel assistant</button>) if mapVisible else None}
                     {(<button id="trip-actions-launch" type="button" className={"itinerary-chip" if mapVisible else "trip-actions-launch"}
                         disabled={busy or loading} onClick={lambda { openReview("", "", "trip-actions-launch"); }}>
                         <span aria-hidden="true">↗</span> Review a change
