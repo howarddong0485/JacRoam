@@ -23,6 +23,7 @@ import from backup.history { append_snapshot, clock, identifier }
 import from backup.saved_inputs { trip_session, saved_inputs, saved_fingerprint }
 import from backup.workflow { run_workflow }
 import from backup.validation { instant }
+import from planning.alerts { alert_cards }
 import from planning.context { CONTEXT_VERSION, install_context_schema, read_facts, check_payload, build_context, public_context }
 import from planning.engine { at_time, generate_plans, VALIDATION_VERSION }
 import from planning.fixtures { sample_state }
@@ -493,6 +494,11 @@ def:pub save_trip_map_route(workspace_key: str, trip_id: str, item_id: str, titl
     finally { conn.close(); }
 }
 
+"""Overview alert cards for a trip's detected risks, most urgent first."""
+def:pub trip_alerts(workspace_key: str, trip_id: str) -> list[dict[str, any]] {
+    state = planning_state(workspace_key, trip_id);
+    return alert_cards(state["risks"], state["items"]);
+}
 def:pub planning_state(workspace_key: str, trip_id: str) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
     try {
