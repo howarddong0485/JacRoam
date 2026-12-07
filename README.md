@@ -59,6 +59,16 @@ cd travel-planner
 
 Open the App URL that Jac prints. `setup.sh` downloads a checksum-verified Jac 0.37.23 and creates the Python environment.
 
+### Open it on a phone
+
+Connect the phone to the same Wi-Fi as the computer, then start JacRoam so other devices on the network can reach it (one server serves both the app and the API):
+
+```bash
+../.tools/jac-0.37.23 run --no-dev --host 0.0.0.0 --port 8000 travel
+```
+
+Find the computer's local IP address (on a Mac, `ipconfig getifaddr en0`) and open `http://<that IP>:8000` in the phone's browser. On a phone, your trips are behind the **Trips** button at the top, and the trip sections are in the bar at the bottom. If macOS asks whether to accept incoming connections, select Allow. Some campus and public Wi-Fi networks block connections between devices; if the page does not load, use a home network or the phone's hotspot.
+
 The samples, Backup plans and Something happened work without any keys. For the AI planner, either enter your own OpenAI key under **OpenAI API key** in the Travel assistant (kept only in browser memory for that session), or copy `travel-planner/.env.example` to `travel-planner/.env` and set `OPENAI_API_KEY`. Supplier lookups (LiteAPI, Geoapify, Expedia) are optional and need their own keys; see [free providers](docs/FREE_PROVIDERS.md).
 
 ## Tests
