@@ -288,3 +288,14 @@
 .map-estimated-flight { color:#265a70; background:#e9f2f6; }
 .map-unlocated-note button { background:#fff; }
 @media(max-width:1000px) and (min-width:761px) { .map-explorer { grid-template-columns:190px minmax(0,1fr); } }
+
+/* Numbered stops: the same number and day color in the stop list and on the map pins. */
+.map-stop-number, .map-pin-number { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; font-size:12px; font-weight:700; color:#fff; background:#1d3a5f; }
+.map-pin-number { width:22px; height:22px; font-size:11px; }
+[data-day="1"].map-stop-number, [data-day="1"].map-pin-number { background:#0f7b6c; }
+[data-day="2"].map-stop-number, [data-day="2"].map-pin-number { background:#b4541c; }
+[data-day="3"].map-stop-number, [data-day="3"].map-pin-number { background:#7a3fa0; }
+[data-day="4"].map-stop-number, [data-day="4"].map-pin-number { background:#b0365b; }
+[data-day="x"].map-stop-number, [data-day="x"].map-pin-number { background:#8a958f; }
+.map-stop-card { align-items:center; }
+.map-place-pin[data-selected="true"] { transform:translate(-50%,-50%) scale(1.12); box-shadow:0 0 0 3px #1d3a5f55, 0 5px 14px #233f3340; z-index:3; }

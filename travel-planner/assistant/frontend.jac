@@ -51,7 +51,8 @@ glob QUICK_REQUESTS: list[list[str]] = [
     ["edit", "Edit trip details", "Change my trip details: "]];
 
 def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int = 0,
-    compose: int = 0, composeMode: str = "ask", composeText: str = "", externalBusy: bool = False, onKeyChange: any = None) -> JsxElement {
+    compose: int = 0, composeMode: str = "ask", composeText: str = "", externalBusy: bool = False, onKeyChange: any = None,
+    onAddPlace: any = None, onBackupPlace: any = None) -> JsxElement {
     browser: any = window;
     has data: dict[str, any] = {}, text: str = "", mode: str = "ask", search: bool = True,
         apiKey: str = "", keyInput: str = "", keyError: str = "",
@@ -170,6 +171,19 @@ def:pub ChatSidebar(trip_id: str, destination: str, onUpdate: any, reload: int =
                     <p className="message-author">{"YOU" if message["role"] == "user" else "JACROAM ASSISTANT"}
                         <span>{message.get("mode", "ask")}</span></p>
                     <div className={"message-text" + (" message-rich" if len(message.get("blocks", [])) > 0 else "")}>{richText(message.get("blocks", []), message.get("segments", []), message["text"])}</div>
+                    {(<div className="chat-places" aria-label="Suggested places">{[
+                        <div className="chat-place" key={place["name"]}>
+                            <div><strong>{place["name"]}</strong>{(<small>{place["detail"]}</small>) if place["detail"] else None}</div>
+                            {(<p className="chat-place-facts">{(<span>{"Opens " + place["hours"]}</span>) if place["hours"] else None}
+                                {(<span>{place["price"]}</span>) if place["price"] else None}</p>) if place["hours"] or place["price"] else None}
+                            <div className="chat-place-actions">
+                                <button type="button" className="secondary" disabled={busy or externalBusy} onClick={lambda { onAddPlace(place); }}
+                                    aria-label={"Add " + place["name"] + " to the itinerary"}>＋ Add to itinerary</button>
+                                <button type="button" className="text-button" disabled={busy or externalBusy} onClick={lambda { onBackupPlace(place); }}
+                                    aria-label={"Use " + place["name"] + " as a backup"}>Use as backup…</button>
+                                {(<a href={place["url"]} target="_blank" rel="noopener noreferrer nofollow">Source ↗</a>) if place["url"].startswith("https://") else None}
+                            </div>
+                        </div> for place in message.get("places", [])]}</div>) if onAddPlace and len(message.get("places", [])) > 0 else None}
                     {[<div className="map-saved-flight" key={str(actionIndex)}><strong>{action["title"]}</strong>
                         {(<p role="status">Location / track saved to this trip.</p>) if action.get("confirmed", False) else
                             <div>{[<button type="button" className="map-list-row" disabled={busy or externalBusy or message.get("stale", False)} key={str(choiceIndex)}

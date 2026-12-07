@@ -119,6 +119,34 @@ test "sample demos start in the future and show sample names instead of placehol
     }
 }
 
+test "sample map stops have real coordinates so they appear without a lookup" {
+    with tempfile.TemporaryDirectory() as directory {
+        os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
+        trip = create_planning_demo(TEST_WORKSPACE, "map")["trip_id"];
+        state = load_trip_map(TEST_WORKSPACE, trip);
+        titles = {item.title: item.id for item in list_items(TEST_WORKSPACE, trip)};
+        for title in ["Outdoor garden visit", "Original dinner", "Evening hotel check-in"] {
+            pin = state["pins"][titles[title]];
+            assert 42.3 < pin["lat"] < 42.4 and -71.1 < pin["lon"] < -71.0, title;
+        }
+    }
+}
+
+test "trip overview alerts list the sample risks with their items and evidence" {
+    with tempfile.TemporaryDirectory() as directory {
+        os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");
+        rain = create_planning_demo(TEST_WORKSPACE, "rain")["trip_id"];
+        alerts = trip_alerts(TEST_WORKSPACE, rain);
+        assert alerts and alerts[0]["status"] == "flagged" and "rain" in alerts[0]["summary"];
+        assert alerts[0]["items"] == "Outdoor garden visit" and alerts[0]["when"].endswith("· 11:00");
+        assert alerts[0]["signature"].startswith(alerts[0]["id"] + "|") and alerts[0]["facts"];
+        map_trip = create_planning_demo(TEST_WORKSPACE, "map")["trip_id"];
+        assert len(trip_alerts(TEST_WORKSPACE, map_trip)) == 2;
+        flight = replan_demo(TEST_WORKSPACE)["trip_id"];
+        assert all(alert["summary"] and alert["signature"] for alert in trip_alerts(TEST_WORKSPACE, flight));
+    }
+}
+
 test "delay combines backups and acceptance preserves fixed items and boundaries" {
     with tempfile.TemporaryDirectory() as directory {
         os.environ["TRAVEL_DB_PATH"] = os.path.join(directory, "travel.sqlite3");

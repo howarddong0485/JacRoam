@@ -272,6 +272,8 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
   padding: 10px; text-align: left; border-radius: 4px; font-size: 12px;
 }
 .itinerary-popover button:hover { background: var(--surface-muted); }
+.itinerary-actions-manage { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.itinerary-actions-manage .delete { color: var(--danger); }
 .detail-grid[data-reviewing="true"] { grid-template-columns: minmax(0, 1fr) minmax(310px, 390px); }
 .item-editor[hidden] { display: none; }
 .itinerary-review {
@@ -313,6 +315,19 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
   color: white; box-shadow: 0 5px 17px #18355335; font-weight: 600; font-size: 13px;
 }
 .trip-actions-launch span { margin-right: 4px; }
+.trip-alerts { display: grid; gap: 12px; margin: 0 0 22px; }
+.alert-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding: 18px 20px; border-radius: 14px; border: 1px solid #f2c9a8; background: linear-gradient(135deg, #fff8f1, #fff); box-shadow: 0 6px 18px #9a4a1012; }
+.alert-card[data-tone="unresolved"] { border-color: var(--line); background: #fff; }
+.alert-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fbe3cd; color: #9a4a10; font-size: 19px; font-weight: 700; }
+.alert-when { font-size: 12px; font-weight: 600; color: #9a4a10; letter-spacing: .2px; }
+.alert-card[data-tone="unresolved"] .alert-when { color: var(--muted); }
+.alert-card h3 { font-size: 17px; line-height: 1.4; margin: 4px 0; }
+.alert-items { font-size: 13px; color: var(--muted); }
+.alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.alert-actions .primary { padding: 9px 14px; font-size: 13px; }
+.alert-why { margin-top: 12px; font-size: 13px; }
+.alert-why p { margin-top: 8px; color: var(--muted); }
+.alert-failure { font-size: 13px; color: var(--muted); }
 @keyframes itinerary-highlight { from { background: var(--surface); } to { background: var(--surface-muted); } }
 @keyframes itinerary-change { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1000px) {
@@ -558,6 +573,14 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .message-rich li { margin: 4px 0; }
 .message-rich .message-heading { font-weight: 700; margin-top: 4px; }
 .with-assistant .trip-actions-launch { right: calc(360px + 20px); }
+.chat-places { display: grid; gap: 8px; margin-top: 12px; }
+.chat-place { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-muted); display: grid; gap: 6px; }
+.chat-place strong { display: block; font-size: 13px; }
+.chat-place small { display: block; font-size: 12px; color: var(--muted); }
+.chat-place-facts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.chat-place-facts span { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 2px 8px; }
+.chat-place-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; }
+.chat-place-actions .secondary { padding: 6px 10px; font-size: 12px; }
 .chat-research { font-size: 11px; margin-top: 12px; color: var(--muted); }
 .chat-research summary { cursor: pointer; }
 .chat-research p { margin-top: 10px; }
@@ -738,3 +761,4 @@ summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .risk-facts > div { display: contents; }
 .risk-facts dt { color: var(--muted); }
 .risk-facts dd { margin: 0; }
+.place-detail-button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 15px; text-decoration: none; }

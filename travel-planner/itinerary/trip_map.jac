@@ -214,7 +214,13 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
     pointList = [city["point"] for city in cities] + [pins[item.id] for item in mapItems if item.id in pins] + trackPoints;
     currentCity = firstOrNone([city for city in cities if city["id"] == cityId]);
     cityItems = [item for item in visibleItems if currentCity is None or item.id in currentCity["items"]];
-    filteredItems = [item for item in cityItems if (not dayFilter or item.date == dayFilter) and (not categoryFilter or item.category == categoryFilter)];
+    filteredItems = sorted([item for item in cityItems if (not dayFilter or item.date == dayFilter) and (not categoryFilter or item.category == categoryFilter)],
+        key=lambda (item: any) -> str { return (item.date or "9999-99-99") + (item.time or "99:99"); });
+    # Numbers follow the trip order and colors follow the day, matching the stop list and the pins.
+    stopNumber = {item.id: str(index + 1) for (index, item) in enumerate(filteredItems)};
+    dayIndex: dict[str, int] = {};
+    for item in filteredItems { if item.date and item.date not in dayIndex { dayIndex[item.date] = len(dayIndex); } }
+    dayTone = {item.id: str(dayIndex[item.date] % 5) if item.date in dayIndex else "x" for item in filteredItems};
     can with [data, width, height, draft, journey] entry {
         if not street.current or not data.get("trip_version") or len(pointList) == 0 { return; }
         shape = browser.JSON.stringify([[p["lat"], p["lon"]] for p in pointList]);
@@ -361,6 +367,7 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
                     openPopup("route" if item.category == "transport" else "place", item.id, stageId + "-details");
                     if item.id in pins and street.current { manualCamera.current = True; street.current.setView([pins[item.id]["lat"], pins[item.id]["lon"]], 15); }
                 }}>
+                <span className="map-stop-number" data-day={dayTone[item.id]} aria-label={"Stop " + stopNumber[item.id]}>{stopNumber[item.id]}</span>
                 <span className="map-category-icon">{ "✈" if item.category == "transport" else "⌂" if item.category == "stay" else "♧" if item.category == "activity" else "♨"}</span>
                 <span><strong>{item.title}</strong><small>{itinerarySchedule(item.date, item.time)}</small><small>{item.location if not item.location.startswith("fixture:") else "Sample location"}</small>
                     {(<small className="map-pin-needed">{ "Choose a location ↗" if data.get("lookups", {}).get(item.id, {}).get("status") == "needs_confirmation" else "Locate on map ↗"}</small>) if item.id not in pins and item.category != "transport" and item.id not in overview["changed"] else None}
@@ -445,9 +452,10 @@ def:pub TripMap(trip: any, items: any, revision: int, preview: any, disabled: bo
                 if preview and record["id"] in preview["time_changes"] else None}
         </button> for record in routeMarkers if not cityId and not track and inside(record["curve"]["marker"], width, height)]}
         {[<button type="button" className="map-place-pin" key={record["item"].id} style={markerStyle(record["screen"])}
-            id={stageId + "-place-" + record["item"].id} data-tone={record["tone"]}
+            id={stageId + "-place-" + record["item"].id} data-tone={record["tone"]} data-selected={activeId == record["item"].id}
             aria-label={"Explore stop " + record["item"].title} aria-expanded={activeKind == "place" and activeId == record["item"].id}
             onClick={lambda { openPopup("place", record["item"].id, stageId + "-place-" + record["item"].id); }}>
+            <span className="map-pin-number" data-day={dayTone.get(record["item"].id, "x")} aria-hidden="true">{stopNumber.get(record["item"].id, "")}</span>
             <span aria-hidden="true">{ "⌂" if record["item"].category == "stay" else "♨" if record["item"].category == "food" else "♧"}</span><span className="map-pin-check" aria-hidden="true">✓</span><span className="map-place-label">{record["item"].title}</span>
         </button> for record in visiblePlaces if not track]}
         {(<div className="map-empty"><strong>{planned.destination}</strong>

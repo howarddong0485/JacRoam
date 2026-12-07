@@ -6,6 +6,7 @@ import from backup.frontend { BackupPanel }
 import from replan.supplier_inventory { SupplierInventory }
 import from replan.frontend { ReplanPanel }
 import from demo.frontend { GuidedDemo }
+import from planning.alerts_view { TripAlerts }
 import from demo.first_run_guide { FirstRunGuide, guideDismissed, rememberGuideDismissed }
 import from itinerary.actions { ItemActions, focusItineraryControl }
 import from itinerary.places { ItineraryDays, ItineraryPlaces, itineraryMapLink }
@@ -200,6 +201,21 @@ def:pub app -> JsxElement {
     async def createDemo -> None;
     async def createIntegratedDemo(scenario: str = "rain") -> None;
     async def backupApplied -> None;
+    # A place from an assistant reply opens the Add item form, prefilled. Nothing is saved until the traveler saves it.
+    def addSuggestedPlace(place: any) -> None {
+        if busy or not current { return; }
+        chooseTab("itinerary"); chooseItineraryView("list");
+        words = (place["name"] + " " + place["detail"]).lower();
+        food = [word for word in ["restaurant", "cafe", "café", "dinner", "lunch", "bistro", "kitchen", "eatery"] if word in words];
+        stay = [word for word in ["hotel", "hostel", "guesthouse", " inn"] if word in words];
+        category = "food" if len(food) > 0 else "stay" if len(stay) > 0 else "activity";
+        item_title = place["name"][:160]; location = place["detail"][:160]; item_date = current.start_date if current else "";
+        item_notes = ("Opens " + place["hours"] + ". " if place["hours"] else "") + (place["price"] + ". " if place["price"] else "")
+            + ("Source: " + place["url"] if place["url"] else "Suggested by the travel assistant.");
+        railView = "editor";
+        notice = "Check the details, then select Add to trip to put " + place["name"] + " in your itinerary.";
+        window.requestAnimationFrame(lambda { focusItineraryControl("item-title"); });
+    }
     def composeAI(mode: str, text: str) -> None {
         aiMode = mode; aiText = text; aiCompose += 1; tab = "planner";
     }
@@ -414,6 +430,8 @@ def:pub app -> JsxElement {
                     <div><span className="stat-icon">$</span><p><strong>{money(total, current.currency)}</strong><small>planned cost</small></p></div>
                     <div><span className="stat-icon">◎</span><p><strong>{money(current.budget_cents - total, current.currency) if current.budget_cents else "No budget yet"}</strong><small>{"budget remaining" if current.budget_cents else "set one in Edit trip"}</small></p></div>
                 </section>
+                {(<TripAlerts key={selected} trip_id={selected} items={items} disabled={busy or loading}
+                    onAlternatives={lambda (risk_id: str) { backupMode = "check"; chooseTab("backups"); }}/>) if loadedTrip == selected and not loading else None}
                 </div>)}
                 <datalist id="journey-zones">{[<option key={zone} value={zone}/> for zone in ["America/Detroit", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Asia/Shanghai", "Asia/Seoul", "Asia/Singapore", "Australia/Sydney", "Pacific/Honolulu"]]}</datalist>
                 <nav className="tabs" aria-label="Travel sections">
@@ -507,13 +525,16 @@ def:pub app -> JsxElement {
                                         {(<p className="item-notes">{item.notes}</p>) if item.notes else None}
                                         <div className="item-actions">
                                             {(<ItemActions trip_id={current.id} item_id={item.id} title={item.title} category={item.category}
-                                                disabled={busy or loading} onReview={openReview}/>) if tab == "itinerary" else None}
+                                                disabled={busy or loading} onReview={openReview} paid={item.paid}
+                                                onPaid={(lambda { toggle(item, True); }) if item.cost_cents else None}
+                                                onEdit={lambda { editItem(item); }} onDelete={lambda { removeItem(item); }}/>) if tab == "itinerary" else None}
                                             {(<PlacePopover trip_id={current.id} item={item} destination={current.destination} disabled={busy or loading}
                                                 onReview={openReview} onSelect={showPlace} onSaved={lambda { mapRevision += 1; }}/>) if tab == "itinerary" and item.location and not reviewRequest else None}
                                             {(<button type="button" className="state-button" data-checked={item.done} onClick={lambda { toggle(item); }} disabled={busy or loading}>{("✓ " if item.done else "○ ") + stateLabel(item)}</button>) if item.category != "expense" and tab != "budget" else None}
-                                            {(<button type="button" className="state-button" data-checked={item.paid} onClick={lambda { toggle(item, True); }} disabled={busy or loading}>{"✓ Paid" if item.paid else "Mark paid"}</button>) if item.cost_cents else None}
-                                            <button type="button" className="text-button" onClick={lambda { editItem(item); }} disabled={busy or loading}>Edit</button>
-                                            <button type="button" className="text-button delete" aria-label={"Delete " + item.title} onClick={lambda { removeItem(item); }} disabled={busy or loading}>Delete</button>
+                                            {(<button type="button" className="state-button" data-checked={item.paid} onClick={lambda { toggle(item, True); }} disabled={busy or loading}>{"✓ Paid" if item.paid else "Mark paid"}</button>) if item.cost_cents and tab != "itinerary" else None}
+                                            {(<span className="state-button" data-checked="true">✓ Paid</span>) if item.paid and tab == "itinerary" else None}
+                                            {(<button type="button" className="text-button" onClick={lambda { editItem(item); }} disabled={busy or loading}>Edit</button>) if tab != "itinerary" else None}
+                                            {(<button type="button" className="text-button delete" aria-label={"Delete " + item.title} onClick={lambda { removeItem(item); }} disabled={busy or loading}>Delete</button>) if tab != "itinerary" else None}
                                         </div>
                                     </div>
                                     {(<strong className="item-cost">{money(item.cost_cents, current.currency)}</strong>) if item.cost_cents else None}
@@ -571,6 +592,9 @@ def:pub app -> JsxElement {
             <button type="button" className="itinerary-chip" aria-label="Dismiss saved revision message" onClick={lambda { revisionNotice = ""; }}>×</button>
         </div>) if revisionNotice else None}
         {(<ChatSidebar key={selected} trip_id={selected} destination={current.destination} onUpdate={receiveAI} reload={aiReload}
-            compose={aiCompose} composeMode={aiMode} composeText={aiText} externalBusy={busy} onKeyChange={lambda (value: str) { mapApiKey = value; }}/>) if current and not trip_form else None}
+            compose={aiCompose} composeMode={aiMode} composeText={aiText} externalBusy={busy} onKeyChange={lambda (value: str) { mapApiKey = value; }}
+            onAddPlace={addSuggestedPlace} onBackupPlace={lambda (place: any) {
+                composeAI("backup", "Use " + place["name"] + (" (" + place["detail"] + ")" if place["detail"] else "") + " as a backup for ");
+            }}/>) if current and not trip_form else None}
     </div>
 }
