@@ -1,4 +1,9 @@
 """PolicyAgent tests. LLM paths use MockLLM, so no API key or network is needed."""
+import from policy.agent { ExtractionMethod, PolicyExtraction, PolicyRequest, extract_policy, locate_excerpt }
+import from policy.draft { PolicyDraft, DraftTier }
+import from policy.extract_llm { draft_policy_with_llm, llm_credentials_present }
+import from schema.itinerary { ItineraryNode }
+import from schema.policy { RefundPolicy, CancellationTier, RefundForm }
 import os;
 import json;
 import from unittest.mock { patch }

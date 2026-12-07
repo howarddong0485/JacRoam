@@ -55,7 +55,7 @@ Use future dates and property IDs from your approved catalog. No app server or t
 ```sh
 jac check --nowarn
 jac test tools/alternatives/test_expedia.jac replan/test_expedia.jac
-jac test server/main.test.jac server/test_expedia.jac
+jac test server/test_main.jac server/test_expedia.jac
 jac build travel --as client
 ```
 

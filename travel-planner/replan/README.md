@@ -70,7 +70,7 @@ This prototype uses Roam's destination-local timestamps and two-decimal money co
 
 ```sh
 jac check --nowarn
-jac test server/main.test.jac
+jac test server/test_main.jac
 jac build travel --as client
 ```
 

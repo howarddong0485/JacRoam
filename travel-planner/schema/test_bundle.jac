@@ -1,4 +1,9 @@
 """Fixture loading and structural-check tests."""
+import from schema.bundle { bundle_from_dict, load_bundle, structural_problems }
+import from schema.itinerary {
+    ItineraryNode, ItineraryEdge, ItineraryGraph, NodeKind, BookingStatus,
+    EdgeRelation, PlaceHours, WeatherForecast, TravelEstimate
+}
 import os;
 import json;
 

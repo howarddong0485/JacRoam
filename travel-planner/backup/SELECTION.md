@@ -98,14 +98,14 @@ outside this module-owned slice.
 Local runtime: Jac 0.37.21; manifest-pinned 0.37.23 and clean-install CI are unverified.
 
 ```sh
-jac test server/main.test.jac server/test_backup.jac server/test_validation.jac server/test_refresh.jac server/test_history.jac server/test_backup_workflow.jac backup/test_planner.jac backup/test_validation.jac backup/test_refresh.jac backup/test_history.jac backup/test_changes.jac backup/test_workflow.jac backup/test_selection.jac
+jac test server/test_main.jac server/test_backup.jac server/test_validation.jac server/test_refresh.jac server/test_history.jac server/test_backup_workflow.jac backup/test_planner.jac backup/test_validation.jac backup/test_refresh.jac backup/test_history.jac backup/test_changes.jac backup/test_workflow.jac backup/test_selection.jac
 jac check --nowarn
 jac build backup_refresh --as client
 jac run backup/refresh_demo.jac
 ```
 
 - Combined regression: **117 passed, 1 existing replanning MockLLM failure** at
-  `server/main.test.jac:217`. All 12 new selection/history tests pass.
+  `server/test_main.jac`. All 12 new selection/history tests pass.
 - Four application checks and the standalone backup client build pass.
 - Eight deterministic CLI observations cover unchanged inventory, price increase,
   sold out, all sold out, expired evidence, full/partial provider failure and recovery.

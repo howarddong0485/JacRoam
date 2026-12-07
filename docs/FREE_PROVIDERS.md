@@ -60,7 +60,7 @@ Open the printed App URL. Use `--no-cache` to regenerate Jac API argument metada
 ```sh
 jac check --nowarn
 jac test tools/test_free_providers.jac server/test_free_providers.jac
-jac test replan/test_expedia.jac server/main.test.jac server/test_expedia.jac
+jac test replan/test_expedia.jac server/test_main.jac server/test_expedia.jac
 jac build travel --as client
 ```
 
