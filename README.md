@@ -97,13 +97,12 @@ Based on each member's merged pull requests.
 
 | Member | What they built | Pull requests |
 | --- | --- | --- |
-| Gehao Dong (`howarddong0485`) | The backup-planning pipeline: Plan B/C previews, full-trip validation, snapshots and history, candidate selection, and connected multi-plan backups with shared validation and traveler review. Also the map and list itinerary, multi-city journeys, map tools and flight tracks for the assistant, private workspaces, supplier inventory, the risk-panel details, merging Replan into Backup plans and the first-run guide. | #15, #23, #30–#32, #35, #36, #38, #48, #51, #56, #58–#62, #76–#78, #83, #86, #87 |
+| Gehao Dong (`howarddong0485`) | The backup-planning pipeline: Plan B/C previews, full-trip validation, snapshots and history, candidate selection, and connected multi-plan backups with shared validation and traveler review. Also the map and list itinerary, multi-city journeys, map tools and flight tracks for the assistant, private workspaces, supplier inventory, the risk-panel details, merging Replan into Backup plans, the first-run guide, and readable chat replies with plain sample labels. | #15, #23, #30–#32, #35, #36, #38, #48, #51, #56, #58–#62, #76–#78, #83, #86, #87, #94 |
 | Zhanhao Liu (`JackyLiuhh`) | The original Roam trip planner, dependency-aware replanning with Jac LLM selection, the guided backup and replan demo, the conversational AI planner with pet preferences and personal API keys, departure/return locations with animated routes, and the business theme. | #6, #19, #21, #25, #43, #47 |
-| Mohymin Islam (`mohymin-i`) | Cancellation-terms and risk panels with readable backup plan cards, refund-extraction fixes, simpler UI copy and themes, map place-search and city fixes, the chat web-search setting, and explanations for canceled multi-city transport. | #45, #52–#54, #71–#75 |
-| Daniel Hu (`daniel24608`) | The traveler profile contract, mandatory requirement filters (pass, fail or unknown), the budget ledger and pet requirement keys. | #22, #24, #27, #49 |
+| Mohymin Islam (`mohymin-i`) | Cancellation-terms and risk panels with readable backup plan cards, refund-extraction fixes, simpler UI copy and themes, map place-search and city fixes, the chat web-search setting, clickable chat source links that prefer primary pages, and explanations for canceled multi-city transport. | #45, #52–#54, #71–#75, #84 |
+| Daniel Hu (`daniel24608`) | The traveler profile contract, mandatory requirement filters (pass, fail or unknown), the budget ledger, pet requirement keys and the line-by-line cost breakdown for proposed plans. | #22, #24, #27, #49, #85 |
 | `czhobro` | Evidenced cancellation policies, cancellation tracking and risk rules, and the delay impact on linked items. | #16, #55 |
 
-Open: line-by-line cost breakdown by Daniel Hu (#85) and clickable chat source links by Mohymin Islam (#84).
 
 ## License
 
