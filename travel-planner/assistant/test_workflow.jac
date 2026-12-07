@@ -539,6 +539,7 @@ test "trip setup answers validate, save pace and pets, and reach the assistant p
         state = service.assistant_state(TEST_WORKSPACE, id);
         assert state["preferences"] == {"pet_friendly": True, "pace": "relax"} and state["trip_version"] > before;
         assert service.planning_state(TEST_WORKSPACE, id)["setup"]["travelers"] == "family";
+        assert service.trip_setup(TEST_WORKSPACE, id)["preferences"] == {"pet_friendly": True, "pace": "relax"};
         # Saving the same answers again changes nothing.
         service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget");
         assert service.assistant_state(TEST_WORKSPACE, id)["trip_version"] == state["trip_version"];

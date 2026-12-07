@@ -120,10 +120,10 @@ def:pub locate_journey_city(workspace_key: str, trip_id: str, city: str, lat: an
     return journey_state(workspace_key, trip_id);
 }
 
-"""The trip's travel-style answers, or defaults with answered=False."""
+"""The trip's travel-style answers (answered=False when none are saved) with its current pace and pet-friendly setting."""
 def:pub trip_setup(workspace_key: str, trip_id: str) -> dict[str, any] {
     conn = _owned_connection(_workspace_owner(workspace_key), trip_id);
-    try { return ai_setup.read(conn, trip_id); }
+    try { return {**ai_setup.read(conn, trip_id), "preferences": ai_preferences.read(conn, trip_id)}; }
     finally { conn.close(); }
 }
 

@@ -54,7 +54,8 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     await setup.waitFor({state: 'detached'});
     await page.getByText('Travel preferences saved. The assistant will plan with them.').waitFor();
     assert.deepEqual(await api('trip_setup', {trip_id: trip.id}),
-      {answered: true, travelers: 'family', children: true, pets: true, step_free: true, budget_style: 'budget'});
+      {answered: true, travelers: 'family', children: true, pets: true, step_free: true, budget_style: 'budget',
+        preferences: {pet_friendly: true, pace: 'relax'}});
     passed('answers save for this trip, and tapping a chosen option again clears it');
 
     const planner = page.getByRole('region', {name: 'AI planning workspace'});
@@ -63,11 +64,14 @@ const apiUrl = process.env.TRAVEL_API_URL || 'http://localhost:8001/api/server';
     await planner.getByRole('button', {name: /Pet-friendly/}).and(page.locator('[aria-pressed=true]')).waitFor();
     passed('the AI planner shows the saved pace and pet-friendly choice');
 
+    await planner.getByRole('button', {name: 'Intense', exact: true}).click();
+    await planner.getByRole('button', {name: 'Intense', exact: true}).and(page.locator('[aria-pressed=true]')).waitFor();
     await planner.getByRole('button', {name: 'Edit travel style'}).click();
     await setup.waitFor();
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'trip-setup-title');
     assert.equal(await setup.getByRole('button', {name: 'Family'}).getAttribute('aria-pressed'), 'true');
     assert.equal(await setup.getByLabel('Need step-free access').isChecked(), true);
+    assert.equal(await setup.getByRole('button', {name: /Intense/}).getAttribute('aria-pressed'), 'true');
     await setup.getByRole('button', {name: 'Skip for now'}).click();
     await setup.waitFor({state: 'detached'});
     assert.equal((await api('trip_setup', {trip_id: trip.id})).travelers, 'family');

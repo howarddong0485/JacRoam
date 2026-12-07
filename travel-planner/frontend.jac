@@ -408,8 +408,6 @@ def:pub app -> JsxElement {
                     </div>
                 </section>
                 {(<TripSetup key={"setup:" + selected} trip_id={selected} trip_name={current.title}
-                    pace={aiData.get("preferences", {}).get("pace", "balanced") if aiData.get("trip_id") == selected else "balanced"}
-                    pets={aiData.get("preferences", {}).get("pet_friendly", False) if aiData.get("trip_id") == selected else False}
                     onDone={lambda (saved: bool) { setupOpen = False; aiReload += 1; notice = "Travel preferences saved. The assistant will plan with them." if saved else "You can answer these later from Plan with AI."; }}/>) if setupOpen and loadedTrip == selected else None}
                 <section className="stats" aria-label="Trip summary">
                     <div><span className="stat-icon">↗</span><p><strong>{str(len(bookings))}</strong><small>reservations</small></p></div>
