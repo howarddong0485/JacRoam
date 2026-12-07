@@ -15,6 +15,7 @@ import from backup.validation_models { Evidence }
 import from planning.context { CONTEXT_VERSION, read_facts }
 import from assistant.provider { configuration }
 import assistant.preferences as preferences;
+import assistant.setup as trip_setup;
 import from policy.review { saved_policy_reviews }
 import from assistant.links { message_links }
 
@@ -57,11 +58,13 @@ def install(conn: any) -> None {
     """);
     flight_details.install(conn);
     preferences.install(conn);
+    trip_setup.install(conn);
 }
 
 def planning_facts(conn: any, trip_id: str) -> dict[str, any] {
     facts = read_facts(conn, trip_id);
     facts["trip_preferences"] = preferences.read(conn, trip_id);
+    facts["trip_setup"] = trip_setup.read(conn, trip_id);
     return facts;
 }
 
@@ -124,7 +127,7 @@ def begin(conn: any, trip_id: str, request_id: str, message: str, mode: str, sea
         item.pop("reference", None);
     }
     context["traveler_facts"] = facts; context["current_time_utc"] = now();
-    context["planning_preferences"] = facts["trip_preferences"];
+    context["planning_preferences"] = {**facts["trip_preferences"], "travel_style": facts["trip_setup"]};
     context["saved_timeline"] = [{"item_id": item["id"], "title": item["title"],
         "start": time_label(item, facts), "end": saved_end_label(item, facts), "locked": item["locked"]}
         for item in context["items"] if item["date"] and item["time"]];

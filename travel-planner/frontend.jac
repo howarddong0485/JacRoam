@@ -18,6 +18,7 @@ import from journey.frontend { RouteEditor, journeyLabel }
 import from journey.display { itineraryOrder, journeyCity }
 import from server.main { journey_state }
 import from assistant.frontend { ChatSidebar, AIPlanner, assistantError }
+import from assistant.setup_view { TripSetup }
 import from server.main { assistant_review, assistant_update_prices, assistant_update_connections, assistant_save_preferences }
 
 def legLabel(route: any, leg: any) -> str {
@@ -32,6 +33,7 @@ def:pub app -> JsxElement {
         tab: str = "planner", backupMode: str = "check", guideOpen: bool = False, guideChecked: Ref[bool] = Ref(False), aiData: dict[str, any] = {}, aiReload: int = 0, aiCompose: int = 0,
         aiMode: str = "ask", aiText: str = "", day: str = "", loading: bool = True, busy: bool = False,
         error: str = "", notice: str = "", requestRef: Ref[int] = Ref(0), tripViews: Ref[any] = Ref({}), loadedTrip: str = "",
+        setupOpen: bool = False,
         trip_form: bool = False, trip_review: bool = False, editing_trip: str = "", trip_title: str = "",
         departure_location: str = "", return_location: str = "",
         destination: str = "", start_date: str = "", end_date: str = "",
@@ -405,6 +407,10 @@ def:pub app -> JsxElement {
                         <button type="button" className="hero-edit" onClick={lambda { openTrip(current); }} disabled={busy or loading}>Edit trip ↗</button>
                     </div>
                 </section>
+                {(<TripSetup key={"setup:" + selected} trip_id={selected} trip_name={current.title}
+                    pace={aiData.get("preferences", {}).get("pace", "balanced") if aiData.get("trip_id") == selected else "balanced"}
+                    pets={aiData.get("preferences", {}).get("pet_friendly", False) if aiData.get("trip_id") == selected else False}
+                    onDone={lambda (saved: bool) { setupOpen = False; aiReload += 1; notice = "Travel preferences saved. The assistant will plan with them." if saved else "You can answer these later from Plan with AI."; }}/>) if setupOpen and loadedTrip == selected else None}
                 <section className="stats" aria-label="Trip summary">
                     <div><span className="stat-icon">↗</span><p><strong>{str(len(bookings))}</strong><small>reservations</small></p></div>
                     <div><span className="stat-icon">✓</span><p><strong>{str(packed) + " / " + str(len(packing))}</strong><small>essentials packed</small></p></div>
@@ -461,7 +467,7 @@ def:pub app -> JsxElement {
                     </div>)}
                 </section>) if not loading and tab == "backups" else None}
                 {mapWorkspace if tab == "planner" else None}
-                {(<AIPlanner key={"planner:" + selected} data={aiData if aiData.get("trip_id") == selected else {}} currency={current.currency} onCompose={composeAI} onReview={reviewAI} onPrices={priceAI} onConnections={connectionsAI} onPreferences={savePreferences} busy={busy}/>) if tab == "planner" else None}
+                {(<AIPlanner key={"planner:" + selected} data={aiData if aiData.get("trip_id") == selected else {}} currency={current.currency} onCompose={composeAI} onReview={reviewAI} onPrices={priceAI} onConnections={connectionsAI} onPreferences={savePreferences} onSetup={lambda { setupOpen = True; }} busy={busy}/>) if tab == "planner" else None}
                 {(<section className="budget-overview card"><div><h2>Budget summary</h2>
                     <p>All amounts are in {current.currency}. Mark items paid as you pay them.</p></div><div className="budget-numbers">
                     <p><span>Budget</span><strong>{money(current.budget_cents, current.currency) if current.budget_cents else "Not set"}</strong></p>

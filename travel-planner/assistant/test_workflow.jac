@@ -286,7 +286,8 @@ test "saved pet and pace controls reach GPT context and invalidate previously re
         with check.assertRaises(ValueError) { service.assistant_review(TEST_WORKSPACE, id, draft["id"], True, True); }
         with patch.object(provider, "generate", return_value={"answer": "Ready", "plans": [], "sources": []}) as model {
             service.assistant_chat(TEST_WORKSPACE, id, "Plan my trip", "plan", False, str(uuid4()));
-            assert model.call_args[0][0]["planning_preferences"] == {"pet_friendly": True, "pace": "intense"};
+            sent = model.call_args[0][0]["planning_preferences"];
+            assert sent["pet_friendly"] == True and sent["pace"] == "intense" and sent["travel_style"]["answered"] == False;
         }
     }
 }
@@ -520,5 +521,36 @@ test "distinct follow-up requests keep separate drafts and only the reviewed one
         assert statuses == {"Museum morning": "stale", "North End dinner": "accepted"};
         with check.assertRaises(ValueError) { service.assistant_review(TEST_WORKSPACE, id, museum["id"], True, True); }
         assert len(service.list_items(TEST_WORKSPACE, id)) == 1;
+    }
+}
+
+test "trip setup answers validate, save pace and pets, and reach the assistant prompt" {
+    with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"TRAVEL_DB_PATH": os.path.join(directory, "trip.sqlite3")}) {
+        id = trip(); check = unittest.TestCase();
+        assert service.trip_setup(TEST_WORKSPACE, id)["answered"] == False;
+        for (pace, who, kids, budget) in [("slow", "family", True, ""), ("relax", "crowd", True, ""), ("relax", "family", "yes", ""), ("relax", "family", True, "lavish")] {
+            with check.assertRaises(ValueError) { service.save_trip_setup(TEST_WORKSPACE, id, pace, who, kids, False, False, budget); }
+        }
+        assert service.trip_setup(TEST_WORKSPACE, id)["answered"] == False;
+        assert service.assistant_state(TEST_WORKSPACE, id)["preferences"] == {"pet_friendly": False, "pace": "balanced"};
+        before = service.assistant_state(TEST_WORKSPACE, id)["trip_version"];
+        saved = service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget");
+        assert saved == {"answered": True, "travelers": "family", "children": True, "pets": True, "step_free": True, "budget_style": "budget"};
+        state = service.assistant_state(TEST_WORKSPACE, id);
+        assert state["preferences"] == {"pet_friendly": True, "pace": "relax"} and state["trip_version"] > before;
+        assert service.planning_state(TEST_WORKSPACE, id)["setup"]["travelers"] == "family";
+        # Saving the same answers again changes nothing.
+        service.save_trip_setup(TEST_WORKSPACE, id, "relax", "family", True, True, True, "budget");
+        assert service.assistant_state(TEST_WORKSPACE, id)["trip_version"] == state["trip_version"];
+        with patch.object(provider, "generate", return_value={"answer": "Ready", "plans": [], "sources": []}) as model {
+            service.assistant_chat(TEST_WORKSPACE, id, "Plan my trip", "plan", False, str(uuid4()));
+            context = model.call_args[0][0];
+        }
+        assert context["planning_preferences"]["travel_style"]["budget_style"] == "budget";
+        text = provider.preference_instructions(context);
+        assert "Travelers: a family." in text and "Children are coming" in text and "Step-free access is needed" in text and "keep costs low" in text;
+        # Skipped questions add nothing to the prompt.
+        assert provider.style_instructions({"answered": True, "travelers": "", "children": False, "pets": False, "step_free": False, "budget_style": ""}) == "";
+        assert provider.style_instructions({}) == "";
     }
 }

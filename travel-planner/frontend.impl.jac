@@ -85,7 +85,7 @@ impl app.submitTrip(e: FormEvent) -> None {
         window.requestAnimationFrame(lambda { focusItineraryControl("trip-brief-summary"); });
         return;
     }
-    busy = True; notice = "";
+    busy = True; notice = ""; created = not editing_trip;
     try {
         saved = await save_trip(workspace_key=await workspaceKey(), title=trip_title, destination=destination, start_date=start_date,
             end_date=end_date, currency=currency, budget=budget, notes=trip_notes, trip_id=editing_trip,
@@ -93,6 +93,8 @@ impl app.submitTrip(e: FormEvent) -> None {
         if selected != saved.id { tab = "planner"; }
         resetReview(); activateTrip(saved.id); trip_form = False; day = ""; resetItem();
         await refresh(); notice = "Trip saved.";
+        # A new trip opens with a few optional travel-style questions for the assistant.
+        if created { setupOpen = True; notice = "Trip created."; }
     } except Exception as exc { error = str(exc); }
     finally { busy = False; }
 }

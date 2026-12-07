@@ -80,7 +80,12 @@ def:pub PlanningPanel(trip_id: str, items: list[ItemView], onGenerated: any = No
             pets = joined([pet["species"] for pet in profile["pets"]]);
             dietary = joined([r["code"] for r in profile["requirements"] if r["category"] == "dietary" and r["strength"] == "hard"]);
             wheelchair = any(r["category"] == "accessibility" and r["code"] == "wheelchair" and r["strength"] == "hard" for r in profile["requirements"]);
-        } else { adults = ""; children = ""; pets = ""; dietary = ""; wheelchair = False; }
+        } else {
+            # No traveler profile yet: start from the travel-style answers given when the trip was created.
+            setup = data.get("setup", {});
+            adults = {"solo": "1", "couple": "2", "family": "2", "group": "4"}.get(setup.get("travelers", ""), "");
+            children = ""; pets = ""; dietary = ""; wheelchair = setup.get("step_free", False);
+        }
         details = browser.JSON.parse(browser.JSON.stringify(data["facts"].get("items", {}))); confirmed = {}; routes = {};
         for route in data["facts"].get("transfers", []) {
             routes[route["from_id"] + "|" + route["to_id"]] = str(route["minutes"]) if route["minutes"] is not None else "";
