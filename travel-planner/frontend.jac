@@ -384,7 +384,8 @@ def:pub app -> JsxElement {
                     if field { field.scrollIntoView({"block": "center"}); field.focus(); }
                 }}>✦ Assistant</button>) if current and not trip_form else None}
                 <button type="button" className="text-button" onClick={refresh} disabled={busy or loading}>{"Refreshing…" if loading else "↻ Refresh"}</button>
-                <span className="avatar" title="Personal travel workspace">ZL</span></div></header>
+                <span className="avatar" role="img" aria-label="Personal travel workspace" title="Personal travel workspace">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4.1 3.6-6.8 8-6.8s8 2.7 8 6.8z"/></svg></span></div></header>
             {(<div className="alert error" role="alert">{error}<button type="button" aria-label="Dismiss error" onClick={lambda { error = ""; }}>×</button></div>) if error else None}
             {(<div className="alert success" role="status">{notice}</div>) if notice else None}
             {(<FirstRunGuide onStart={lambda { closeGuide(); createDemo(); }} onClose={closeGuide} disabled={busy or loading}/>) if guideOpen else None}
