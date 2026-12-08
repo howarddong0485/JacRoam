@@ -72,6 +72,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     });
     check(colors.list && colors.list !== colors.activity, 'categories get different accent colors');
     check(!colors.map || colors.map === colors.list, 'the list and the map share the category colors');
+    const avatar = page.getByRole('img', {name: 'Personal travel workspace'});
+    check(await avatar.isVisible() && (await avatar.innerText()).trim() === '' && await avatar.locator('svg').count() === 1,
+      'the workspace avatar is a person icon, not someone\'s initials');
     check(await page.locator('.trips-toggle').isHidden() && await page.locator('.tabs').evaluate(nav => getComputedStyle(nav).position !== 'fixed'),
       'the desktop layout keeps its sidebar and top tabs');
     const stacked = await page.evaluate(() => {
